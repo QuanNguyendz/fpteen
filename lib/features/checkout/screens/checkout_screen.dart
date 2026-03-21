@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -169,10 +168,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         label: Text(
                           slot.slotLabel,
                           style: TextStyle(
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                            fontSize: 15,
+                            fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                            color: selected ? Colors.white : Colors.black87,
                           ),
                         ),
                         selected: selected,
+                        selectedColor: theme.colorScheme.primary,
+                        backgroundColor: Colors.white,
+                        checkmarkColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: selected ? theme.colorScheme.primary : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                        ),
                         onSelected: (_) => ref
                             .read(checkoutProvider.notifier)
                             .selectPickupAt(slot.slotStart),
@@ -287,14 +298,13 @@ class _PaymentMethodSelector extends StatelessWidget {
         icon: Icons.payment_outlined,
         color: const Color(0xFF0068FF),
       ),
-      // Option test — chỉ hiện trong debug/profile build
-      if (!kReleaseMode)
-        (
-          id: AppConstants.gatewayTest,
-          label: 'Thanh toán nhanh',
-          icon: Icons.bolt_rounded,
-          color: Colors.deepOrange,
-        ),
+      // Option test — hiện tại cho phép cả trong release để test iOS
+      (
+        id: AppConstants.gatewayTest,
+        label: 'Thanh toán nhanh',
+        icon: Icons.bolt_rounded,
+        color: Colors.deepOrange,
+      ),
     ];
 
     return Column(

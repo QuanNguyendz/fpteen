@@ -82,13 +82,6 @@ class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
           _isProcessing = false;
         });
 
-        if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Xác nhận thành công!'),
-              backgroundColor: Colors.green,
-            ),
-          );
 
         // After success: show the scanned e-invoice detail screen.
         // When the user presses back/exit, they will return to the store invoice list screen (`/canteen`).
