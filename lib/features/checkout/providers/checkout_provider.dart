@@ -32,9 +32,10 @@ final storePickupSlotsProvider =
 
   final supabase = ref.watch(supabaseClientProvider);
   final now = DateTime.now();
-  final from = now.toUtc().toIso8601String();
-  // Default horizon: 4 hours ahead for checkout UX.
-  final to = now.add(const Duration(hours: 4)).toUtc().toIso8601String();
+  // Add 5 mins buffer for preparation time/latency
+  final from = now.add(const Duration(minutes: 5)).toUtc().toIso8601String();
+  // Horizon: 24 hours ahead to allow pre-ordering for tomorrow.
+  final to = now.add(const Duration(hours: 24)).toUtc().toIso8601String();
 
   final raw = await supabase.rpc(
     'get_store_pickup_slots',

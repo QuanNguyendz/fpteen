@@ -259,8 +259,18 @@ class _StoreMenuHeader extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(4)),
-                                child: Text('Đang mở cửa', style: TextStyle(color: Colors.green.shade700, fontSize: 11, fontWeight: FontWeight.w800)),
+                                decoration: BoxDecoration(
+                                  color: store.isOpenNow ? Colors.green.shade50 : Colors.grey.shade200, 
+                                  borderRadius: BorderRadius.circular(4)
+                                ),
+                                child: Text(
+                                  store.isOpenNow ? 'Đang mở cửa' : 'Đã đóng cửa', 
+                                  style: TextStyle(
+                                    color: store.isOpenNow ? Colors.green.shade700 : Colors.grey.shade700, 
+                                    fontSize: 11, 
+                                    fontWeight: FontWeight.w800
+                                  )
+                                ),
                               ),
                             ],
                           ),

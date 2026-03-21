@@ -28,7 +28,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cart = ref.watch(cartProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         centerTitle: false,
         elevation: 0,
@@ -533,13 +533,17 @@ class _StoreCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.green.shade50,
+                              color: store.isOpenNow ? Colors.green.shade50 : Colors.grey.shade200,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: Colors.green.shade200),
+                              border: Border.all(color: store.isOpenNow ? Colors.green.shade200 : Colors.grey.shade400),
                             ),
                             child: Text(
-                              'Đang mở cửa',
-                              style: TextStyle(fontSize: 10, color: Colors.green.shade700, fontWeight: FontWeight.w700),
+                              store.isOpenNow ? 'Đang mở cửa' : 'Đã đóng cửa',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: store.isOpenNow ? Colors.green.shade700 : Colors.grey.shade700,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
@@ -692,8 +696,12 @@ class _StoreGridCard extends StatelessWidget {
                         ],
                         Expanded(
                           child: Text(
-                            'Đang mở cửa',
-                            style: TextStyle(fontSize: 9, color: Colors.green.shade700, fontWeight: FontWeight.w700),
+                            store.isOpenNow ? 'Đang mở cửa' : 'Đã đóng cửa',
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: store.isOpenNow ? Colors.green.shade700 : Colors.grey.shade600,
+                              fontWeight: FontWeight.w700,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
