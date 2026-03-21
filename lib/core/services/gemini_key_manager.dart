@@ -13,6 +13,9 @@ class GeminiKeyManager {
   // Thời điểm mỗi key bị rate limit lần cuối
   final Map<String, DateTime> _rateLimitedAt = {};
 
+  // Trỏ tới vị trí key tiếp theo (để xoay vòng thực sự thay vì luôn bắt đầu từ 0)
+  int _currentIndex = 0;
+
   // Thời gian chờ trước khi thử lại key bị rate limit (giây)
   static const _cooldownSeconds = 10;
 
@@ -33,12 +36,15 @@ class GeminiKeyManager {
     GenerationConfig? generationConfig,
   }) async {
     final keys = _keys;
+    if (keys.isEmpty) throw Exception('Không tìm thấy Gemini API Key');
     Object? lastError;
 
     // Thử 2 vòng: vòng 1 bỏ qua key đang cooldown, vòng 2 thử tất cả
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i < keys.length; i++) {
-        final key = keys[i];
+        final keyIndex = (_currentIndex + i) % keys.length;
+        final key = keys[keyIndex];
+        
         // Vòng 1: bỏ qua key đang cooldown
         if (pass == 0 && _isInCooldown(key)) continue;
 
@@ -54,6 +60,8 @@ class GeminiKeyManager {
           log('[GeminiKeyManager] Key $shortKey ✅ thành công', name: 'Gemini');
           // Xoá cooldown nếu có
           _rateLimitedAt.remove(key);
+          // Cập nhật vị trí bắt đầu cho lần gọi MỚI tiếp theo
+          _currentIndex = (keyIndex + 1) % keys.length;
           return result;
         } catch (e) {
           lastError = e;
@@ -62,10 +70,18 @@ class GeminiKeyManager {
               errLower.contains('quota') ||
               errLower.contains('exhausted') ||
               errLower.contains('rate');
+              
+          final isBadRequest = errLower.contains('400') ||
+              errLower.contains('invalid argument');
 
           if (isRateLimit) {
             _rateLimitedAt[key] = DateTime.now();
             log('[GeminiKeyManager] Key $shortKey ❌ RATE LIMIT (cooldown ${_cooldownSeconds}s)', name: 'Gemini');
+          } else if (isBadRequest) {
+            log('[GeminiKeyManager] Key $shortKey ❌ LỖI DỮ LIỆU ĐẦU VÀO (Không retry): $e', name: 'Gemini');
+            // Nếu lỗi do format JSON hoặc input từ client sai, KHÔNG ĐƯỢC RETRY.
+            // Việc rotate sang key khác với cùng input sai sẽ chỉ thiêu rụi Quota của 8 keys!
+            throw e;
           } else {
             log('[GeminiKeyManager] Key $shortKey ❌ LỖI: $e', name: 'Gemini');
           }
