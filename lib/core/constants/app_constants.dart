@@ -10,15 +10,19 @@ class AppConstants {
   static const String supabaseAnonKey = 'sb_publishable_ZnvZ8uP_uKbcw4_ngwrmIw_DhEIP7uU';
   
   // ── Gemini AI ─────────────────────────────────────────────
-  // Thêm nhiều key vào đây để tự động xoay vòng khi bị rate limit.
-  static const List<String> geminiApiKeys = [
-    'AIzaSyAqxjrEitU01XfyVeUB2Nuqx8H1hzu3uyk',
-    'AIzaSyAQpFnmGxxi9uW71PMrBMob-U1bWeFfaBI',
-    'AIzaSyA1x8NAZxDUln1NYvinhLvt6F6Eyt4YMRw',
-  ];
+  // Keys được truyền qua --dart-define khi build.
+  // KHÔNG đặt key thật trực tiếp ở đây — dùng Codemagic Environment Variables.
+  // Xem hướng dẫn: thêm GEMINI_KEY_1, GEMINI_KEY_2, GEMINI_KEY_3 vào Codemagic.
+  static const _k1 = String.fromEnvironment('GEMINI_KEY_1');
+  static const _k2 = String.fromEnvironment('GEMINI_KEY_2');
+  static const _k3 = String.fromEnvironment('GEMINI_KEY_3');
+
+  static List<String> get geminiApiKeys => [_k1, _k2, _k3]
+      .where((k) => k.isNotEmpty)
+      .toList();
 
   /// Giữ lại để tương thích với code cũ — trỏ tới key đầu tiên.  
-  static String get geminiApiKey => geminiApiKeys.first;
+  static String get geminiApiKey => geminiApiKeys.isNotEmpty ? geminiApiKeys.first : '';
 
   // ── Payment ───────────────────────────────────────────────
   // The WebView intercepts navigation to this URL pattern to detect payment completion.
