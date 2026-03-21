@@ -10,7 +10,7 @@ class AppConstants {
   static const String supabaseAnonKey = 'sb_publishable_ZnvZ8uP_uKbcw4_ngwrmIw_DhEIP7uU';
   
   // ── Gemini AI ─────────────────────────────────────────────
-  static const String geminiApiKey = 'AIzaSyA61EAIrZUXaybUFyAdaWyvjJF4_qYSeus';
+  static const String geminiApiKey = 'AIzaSyDtVA_nkyjxLkA09bbophTHr_DXxgqVH6M';
 
   // ── Payment ───────────────────────────────────────────────
   // The WebView intercepts navigation to this URL pattern to detect payment completion.
