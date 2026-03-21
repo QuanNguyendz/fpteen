@@ -317,7 +317,11 @@ class _InvoiceContentState extends State<_InvoiceContent> {
                     value: order.storeName ?? '—',
                   ),
                   _DetailRow(
-                    label: 'Thời gian',
+                    label: 'Giờ lấy món',
+                    value: DateFormat('HH:mm').format((order.pickupAt ?? order.createdAt).toLocal()),
+                  ),
+                  _DetailRow(
+                    label: 'Thời gian đặt',
                     value: _dateFormat.format(order.createdAt.toLocal()),
                   ),
                   _DetailRow(
@@ -344,7 +348,7 @@ class _InvoiceContentState extends State<_InvoiceContent> {
                               ),
                             ],
                           ),
-                          if (item.menuItemStoreId != null)
+                          if (!widget.isStoreFlow && item.menuItemStoreId != null)
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton(

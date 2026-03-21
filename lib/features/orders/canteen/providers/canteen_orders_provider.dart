@@ -81,7 +81,7 @@ class CanteenOrdersNotifier
   }
 }
 
-final canteenOrdersProvider = StateNotifierProvider.autoDispose<
+final canteenOrdersProvider = StateNotifierProvider<
     CanteenOrdersNotifier, AsyncValue<List<OrderModel>>>((ref) {
   final store = ref.watch(myStoreProvider).valueOrNull;
   final storeId = store?.id ?? '';
