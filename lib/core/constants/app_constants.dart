@@ -12,7 +12,9 @@ class AppConstants {
   // ── Gemini AI ─────────────────────────────────────────────
   // Thêm nhiều key vào đây để tự động xoay vòng khi bị rate limit.
   static const List<String> geminiApiKeys = [
-
+    'AIzaSyAqxjrEitU01XfyVeUB2Nuqx8H1hzu3uyk',
+    'AIzaSyAQpFnmGxxi9uW71PMrBMob-U1bWeFfaBI',
+    'AIzaSyA1x8NAZxDUln1NYvinhLvt6F6Eyt4YMRw',
   ];
 
   /// Giữ lại để tương thích với code cũ — trỏ tới key đầu tiên.  
