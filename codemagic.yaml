@@ -6,14 +6,19 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
+      groups:
+        - gemini  # <--- THÊM DÒNG NÀY (Để lấy các biến GEMINI_KEY_1, 2, 3)
     scripts:
       - name: Lấy các package Flutter
         script: |
           flutter packages pub get
       - name: Build ứng dụng iOS chưa ký (Unsigned)
         script: |
-          # Build thư mục Runner.app
-          flutter build ios --release --no-codesign
+          # Thêm các tham số --dart-define để truyền Key vào code
+          flutter build ios --release --no-codesign \
+            --dart-define=GEMINI_KEY_1=$GEMINI_KEY_1 \
+            --dart-define=GEMINI_KEY_2=$GEMINI_KEY_2 \
+            --dart-define=GEMINI_KEY_3=$GEMINI_KEY_3
           
           # Biến Runner.app thành file .ipa
           cd build/ios/iphoneos
