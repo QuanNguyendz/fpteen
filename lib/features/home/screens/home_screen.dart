@@ -28,11 +28,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cart = ref.watch(cartProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+
       appBar: AppBar(
         centerTitle: false,
         elevation: 0,
-        backgroundColor: Colors.white,
         scrolledUnderElevation: 1,
         title: const Text(
           'FPTeen',

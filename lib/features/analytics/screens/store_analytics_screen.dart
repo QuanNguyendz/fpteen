@@ -20,7 +20,6 @@ class StoreAnalyticsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Phân tích cửa hàng'),
         elevation: 0,
-        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
       body: async.when(
