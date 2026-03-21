@@ -89,8 +89,11 @@ Menu còn lại của quán (STT | Tên | Giá):
 $menuStr
 
 Nhiệm vụ: Gợi ý TỐI ĐA 3 món đi kèm phù hợp từ danh sách trên.
-Ưu tiên đồ uống (nước, trà, cà phê...) để tạo combo hoàn chỉnh.
-Lý do phải ngắn gọn, thực tế (dưới 10 từ).
+- Nếu danh sách có đồ uống, ưu tiên gợi ý đồ uống để tạo combo.
+- Nếu quán chỉ bán đồ ăn (hoặc giỏ hàng đã có nước), hãy gợi ý món ăn nhẹ, topping, hoặc tráng miệng hợp vị.
+Lý do gợi ý phải ngắn gọn, cảm xúc hoặc thiết thực (dưới 10 từ).
+
+LƯU Ý QUAN TRỌNG: Nếu giỏ hàng đã đủ một bữa ăn hoàn chỉnh, hoặc Menu không còn món nào thực sự hợp lý để ăn kèm, hãy trả về mảng rỗng: []
 
 CHỈ TRẢ VỀ JSON (mảng), không thêm gì khác:
 [
@@ -103,6 +106,14 @@ CHỈ TRẢ VỀ JSON (mảng), không thêm gì khác:
 
   final config = GenerationConfig(
     responseMimeType: 'application/json',
+    responseSchema: Schema.array(
+      items: Schema.object(
+        properties: {
+          'idx': Schema.integer(description: 'Số thứ tự món trong danh sách'),
+          'reason': Schema.string(description: 'Lý do ngắn gọn (dưới 10 từ)'),
+        },
+      ),
+    ),
   );
 
   String text = await GeminiKeyManager.instance.callWithRotation<String>(

@@ -17,8 +17,12 @@ class AppConstants {
   static const _k2 = String.fromEnvironment('GEMINI_KEY_2');
   static const _k3 = String.fromEnvironment('GEMINI_KEY_3');
   static const _k4 = String.fromEnvironment('GEMINI_KEY_4');
+  static const _k5 = String.fromEnvironment('GEMINI_KEY_5');
+  static const _k6 = String.fromEnvironment('GEMINI_KEY_6');
+  static const _k7 = String.fromEnvironment('GEMINI_KEY_7');
+  static const _k8 = String.fromEnvironment('GEMINI_KEY_8');
 
-  static List<String> get geminiApiKeys => [_k1, _k2, _k3, _k4]
+  static List<String> get geminiApiKeys => [_k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8]
       .where((k) => k.isNotEmpty)
       .toList();
 
