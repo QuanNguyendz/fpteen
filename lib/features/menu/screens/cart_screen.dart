@@ -5,6 +5,7 @@ import 'package:fpteen/features/menu/providers/cart_provider.dart';
 import 'package:fpteen/shared/widgets/empty_state_widget.dart';
 import 'package:fpteen/data/models/store_model.dart';
 import 'package:fpteen/features/home/providers/stores_provider.dart';
+import 'package:fpteen/features/menu/screens/cart_combo_suggestions.dart';
 import 'package:intl/intl.dart';
 
 final _vndFormat = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
@@ -271,6 +272,9 @@ class _CartStoreGroup extends ConsumerWidget {
                   );
                 }).toList(),
               ),
+            const SizedBox(height: 6),
+            // AI Combo Suggestions — only for selected store
+            if (isSelected) CartComboSuggestions(storeId: storeId),
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerRight,

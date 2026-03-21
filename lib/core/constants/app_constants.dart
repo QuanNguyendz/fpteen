@@ -10,7 +10,15 @@ class AppConstants {
   static const String supabaseAnonKey = 'sb_publishable_ZnvZ8uP_uKbcw4_ngwrmIw_DhEIP7uU';
   
   // ── Gemini AI ─────────────────────────────────────────────
-  static const String geminiApiKey = 'AIzaSyDtVA_nkyjxLkA09bbophTHr_DXxgqVH6M';
+  // Thêm nhiều key vào đây để tự động xoay vòng khi bị rate limit.
+  static const List<String> geminiApiKeys = [
+    'AIzaSyAqxjrEitU01XfyVeUB2Nuqx8H1hzu3uyk', 
+    'AIzaSyAQpFnmGxxi9uW71PMrBMob-U1bWeFfaBI', 
+    'AIzaSyA1x8NAZxDUln1NYvinhLvt6F6Eyt4YMRw',
+  ];
+
+  /// Giữ lại để tương thích với code cũ — trỏ tới key đầu tiên.  
+  static String get geminiApiKey => geminiApiKeys.first;
 
   // ── Payment ───────────────────────────────────────────────
   // The WebView intercepts navigation to this URL pattern to detect payment completion.
@@ -34,6 +42,8 @@ class AppConstants {
   static const String gatewayVnpay = 'vnpay';
   static const String gatewayMomo = 'momo';
   static const String gatewayZalopay = 'zalopay';
+  /// Chỉ dùng trong debug — bỏ qua thanh toán thật, đánh dấu paid luôn.
+  static const String gatewayTest = 'test';
 
   static const String googleWebClientId = '1001949644556-2lbr7i544mmrmctt0kb3jds97ub5jsnq.apps.googleusercontent.com';
 }

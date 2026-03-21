@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
         );
       }
+      // Test payment: navigate thẳng tới invoice không qua WebView
+      if (next.navigateToInvoice && next.orderId != null &&
+          !(prev?.navigateToInvoice ?? false)) {
+        ref.read(cartProvider.notifier).clearStore(cart.selectedStoreId!);
+        ref.read(checkoutProvider.notifier).reset();
+        context.go('/home/invoice/${next.orderId}');
+        return;
+      }
       if (next.paymentUrl != null &&
           next.orderId != null &&
           prev?.paymentUrl == null) {
@@ -57,7 +66,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           );
         }
-
         context.push('/home/payment', extra: {
           'orderId': next.orderId!,
           'paymentUrl': next.paymentUrl!,
@@ -279,6 +287,14 @@ class _PaymentMethodSelector extends StatelessWidget {
         icon: Icons.payment_outlined,
         color: const Color(0xFF0068FF),
       ),
+      // Option test — chỉ hiện trong debug/profile build
+      if (!kReleaseMode)
+        (
+          id: AppConstants.gatewayTest,
+          label: 'Thanh toán nhanh',
+          icon: Icons.bolt_rounded,
+          color: Colors.deepOrange,
+        ),
     ];
 
     return Column(

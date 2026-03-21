@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,9 +28,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cart = ref.watch(cartProvider);
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         centerTitle: false,
-        title: const Text('FPTeen'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        scrolledUnderElevation: 1,
+        title: const Text(
+          'FPTeen',
+          style: TextStyle(fontWeight: FontWeight.w800, color: Colors.deepOrange),
+        ),
         actions: [
           // Nút gọi ý AI
           IconButton(
@@ -40,20 +48,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // Cart
           if (!cart.isEmpty)
             Stack(
-              alignment: Alignment.topRight,
+              alignment: Alignment.center,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.shopping_cart_outlined),
+                  icon: const Icon(Icons.shopping_cart_outlined, color: Colors.black87),
                   tooltip: 'Giỏ hàng',
                   onPressed: () => context.push('/home/cart'),
                 ),
                 Positioned(
-                  right: 6,
-                  top: 6,
+                  right: 4,
+                  top: 4,
                   child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.error,
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
@@ -61,7 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -69,17 +77,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
           IconButton(
-            icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
-            tooltip: _isGridView ? 'Hiển thị dạng danh sách' : 'Hiển thị dạng lưới',
+            icon: Icon(
+              _isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
+              color: Colors.black87,
+            ),
+            tooltip: _isGridView ? 'Hiển thị danh sách' : 'Hiển thị lưới',
             onPressed: () => setState(() => _isGridView = !_isGridView),
           ),
           IconButton(
-            icon: const Icon(Icons.history_outlined),
-            tooltip: 'Lịch sử đơn hàng',
+            icon: const Icon(Icons.history_rounded, color: Colors.black87),
+            tooltip: 'Lịch sử',
             onPressed: () => context.push('/home/orders'),
           ),
           IconButton(
-            icon: const Icon(Icons.logout_outlined),
+            icon: const Icon(Icons.logout_rounded, color: Colors.black87),
             tooltip: 'Đăng xuất',
             onPressed: () async {
               await ref.read(authNotifierProvider.notifier).signOut();
@@ -87,105 +98,324 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Greeting banner
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      body: RefreshIndicator(
+        color: Colors.deepOrange,
+        onRefresh: () async {
+          ref.read(activeStoresProvider.notifier).refresh();
+          // Thêm delay nhẹ để UI RefreshIndicator xoay đẹp hơn
+          await Future.delayed(const Duration(milliseconds: 600));
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            // GREETING BANNER
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: Colors.deepOrange.shade100,
+                      child: const Icon(Icons.person_rounded, color: Colors.deepOrange),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Xin chào, ${user?.fullName ?? 'bạn'} 👋',
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Hôm nay bạn muốn ăn gì?',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              borderRadius: BorderRadius.circular(16),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Xin chào, ${user?.fullName ?? 'bạn'} 👋',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+
+            // AUTO-SCROLLING BANNER
+            const SliverToBoxAdapter(
+              child: _HomeBannerSlider(),
+            ),
+
+            // TITLE: CỬA HÀNG
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.storefront_rounded, color: Colors.deepOrange, size: 22),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Cửa hàng nổi bật',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Tất cả',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.deepOrange.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // STORES LIST OR GRID
+            storesAsync.when(
+              loading: () => const SliverFillRemaining(
+                child: Center(child: AppLoadingWidget(message: 'Đang tải cửa hàng...')),
+              ),
+              error: (e, _) => SliverFillRemaining(
+                child: Center(
+                  child: AppErrorWidget(
+                    message: e.toString(),
+                    onRetry: () => ref.read(activeStoresProvider.notifier).refresh(),
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Chọn cửa hàng và đặt món ngay!',
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Cửa hàng có mặt',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: storesAsync.when(
-              loading: () => const AppLoadingWidget(message: 'Đang tải...'),
-              error: (e, _) => AppErrorWidget(
-                message: e.toString(),
-                onRetry: () => ref.read(activeStoresProvider.notifier).refresh(),
               ),
               data: (stores) {
                 if (stores.isEmpty) {
-                  return const EmptyStateWidget(
-                    message: 'Chưa có cửa hàng nào hoạt động.',
-                    icon: Icons.store_outlined,
+                  return const SliverFillRemaining(
+                    child: Center(
+                      child: EmptyStateWidget(
+                        message: 'Hiện tại chưa có cửa hàng nào hoạt động.',
+                        icon: Icons.store_outlined,
+                      ),
+                    ),
                   );
                 }
-                return RefreshIndicator(
-                  onRefresh: () async =>
-                      ref.read(activeStoresProvider.notifier).refresh(),
-                  child: _isGridView
-                      ? GridView.builder(
-                          padding:
-                              const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.75,
-                          ),
-                          itemCount: stores.length,
-                          itemBuilder: (ctx, i) =>
-                              _StoreGridCard(store: stores[i]),
-                        )
-                      : ListView.separated(
-                          padding:
-                              const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                          itemCount: stores.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (ctx, i) =>
-                              _StoreCard(store: stores[i]),
-                        ),
-                );
+
+                if (_isGridView) {
+                  return SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    sliver: SliverGrid(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 0.75,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, i) => _StoreGridCard(store: stores[i]),
+                        childCount: stores.length,
+                      ),
+                    ),
+                  );
+                } else {
+                  return SliverPadding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, i) => _StoreCard(store: stores[i]),
+                        childCount: stores.length,
+                      ),
+                    ),
+                  );
+                }
               },
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
+
+// ── BANNER SLIDER WIDGET ─────────────────────────────────────────────────────
+
+class _HomeBannerSlider extends StatefulWidget {
+  const _HomeBannerSlider();
+
+  @override
+  State<_HomeBannerSlider> createState() => _HomeBannerSliderState();
+}
+
+class _HomeBannerSliderState extends State<_HomeBannerSlider> {
+  final PageController _pageController = PageController(viewportFraction: 0.92);
+  int _currentPage = 0;
+  Timer? _timer;
+
+  final List<Map<String, String>> _banners = [
+    {
+      'image': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&q=80',
+      'title': 'Khởi động\nngày mới'
+    },
+    {
+      'image': 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=1000&q=80',
+      'title': 'Đồ ăn nhanh\nCực đã'
+    },
+    {
+      'image': 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1000&q=80',
+      'title': 'Pizza tưng bừng\nKhuyến mãi'
+    },
+    {
+      'image': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1000&q=80',
+      'title': 'Thịt nướng BBQ\nĐậm vị'
+    },
+    {
+      'image': 'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=1000&q=80',
+      'title': 'Giải khát\nMùa hè'
+    },
+    {
+      'image': 'https://images.unsplash.com/photo-1556881286-fc6915169721?w=1000&q=80',
+      'title': 'Tráng miệng\nNgọt ngào'
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 4), (Timer timer) {
+      if (_pageController.hasClients) {
+        int nextPage = _currentPage + 1;
+        if (nextPage >= _banners.length) {
+          nextPage = 0;
+          _pageController.animateToPage(
+            nextPage,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.fastOutSlowIn,
+          );
+        } else {
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutQuart,
+          );
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 150,
+          child: PageView.builder(
+            controller: _pageController,
+            onPageChanged: (idx) => setState(() => _currentPage = idx),
+            itemCount: _banners.length,
+            itemBuilder: (context, index) {
+              final banner = _banners[index];
+              return AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, child) {
+                  double value = 1.0;
+                  if (_pageController.position.haveDimensions) {
+                    value = _pageController.page! - index;
+                    value = (1 - (value.abs() * 0.2)).clamp(0.8, 1.0);
+                  }
+                  return Center(
+                    child: SizedBox(
+                      height: Curves.easeOut.transform(value) * 150,
+                      width: double.infinity,
+                      child: child,
+                    ),
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      )
+                    ],
+                    image: DecorationImage(
+                      image: CachedNetworkImageProvider(banner['image']!),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.6),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                    alignment: Alignment.bottomLeft,
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      banner['title']!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            _banners.length,
+            (index) => AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              height: 6,
+              width: _currentPage == index ? 20 : 6,
+              decoration: BoxDecoration(
+                color: _currentPage == index ? Colors.deepOrange : Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── STORE CARD LIST VIEW ─────────────────────────────────────────────────────
+// Layout ngang: Logo vuông bên trái, thông tin bên phải -> Tránh bị cắt ảnh logo.
 
 class _StoreCard extends StatelessWidget {
   const _StoreCard({required this.store});
@@ -196,103 +426,167 @@ class _StoreCard extends StatelessWidget {
     final avgRating = store.avgRating ?? 0;
     final ratingCount = store.ratingCount ?? 0;
 
-    return Card(
-      child: InkWell(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/home/store/${store.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-              child: store.logoUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: store.logoUrl!,
-                      height: 160,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => _PlaceholderImage(),
-                      errorWidget: (_, _, _) => _PlaceholderImage(),
-                    )
-                  : _PlaceholderImage(),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.shade200,
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.push('/home/store/${store.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // LOGO STORE
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: store.logoUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: store.logoUrl!,
+                              height: 90,
+                              width: 90,
+                              fit: BoxFit.cover,
+                              placeholder: (_, _) => _PlaceholderImage(size: 90),
+                              errorWidget: (_, _, _) => _PlaceholderImage(size: 90),
+                            )
+                          : _PlaceholderImage(size: 90),
+                    ),
+                    if (avgRating >= 4.0 && ratingCount >= 5)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          decoration: const BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(12),
+                              bottomRight: Radius.circular(8),
+                            ),
+                          ),
+                          child: const Text(
+                            '🔥 HOT',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 14),
+                // STORE DETAILS
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
                               store.name,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                                height: 1.2,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (ratingCount > 0) ...[
-                              const SizedBox(height: 4),
-                              _StoreRating(avgRating: avgRating, ratingCount: ratingCount),
-                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (ratingCount > 0) ...[
+                            const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${avgRating.toStringAsFixed(1)} ($ratingCount)',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.green.shade200),
+                            ),
+                            child: Text(
+                              'Đang mở cửa',
+                              style: TextStyle(fontSize: 10, color: Colors.green.shade700, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (store.description != null && store.description!.isNotEmpty) ...[
+                        Text(
+                          store.description!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.grey.shade800, fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      if (store.address != null)
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on_rounded, size: 14, color: Colors.redAccent),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                store.address!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Báo cáo cửa hàng',
-                        onPressed: () {
-                          context.push(
-                            '/home/report/${store.id}',
-                            extra: {'storeName': store.name},
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.warning_amber_rounded,
-                          color: Colors.red,
-                        ),
-                      ),
                     ],
                   ),
-                  if (store.description != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      store.description!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: Colors.grey.shade600, fontSize: 13),
-                    ),
-                  ],
-                  if (store.address != null) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on_outlined,
-                            size: 14, color: Colors.grey.shade500),
-                        const SizedBox(width: 4),
-                        Text(
-                          store.address!,
-                          style: TextStyle(
-                              fontSize: 12, color: Colors.grey.shade500),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
+
+// ── STORE GRID CARD ────────────────────────────────────────────────────────
+// Nâng cấp thẻ Grid đẹp hơn, ảnh logo chiếm phần lớn với style premium.
 
 class _StoreGridCard extends StatelessWidget {
   const _StoreGridCard({required this.store});
@@ -303,100 +597,156 @@ class _StoreGridCard extends StatelessWidget {
     final avgRating = store.avgRating ?? 0;
     final ratingCount = store.ratingCount ?? 0;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => context.push('/home/store/${store.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: store.logoUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: store.logoUrl!,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-                  : _PlaceholderImage(),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.shade200,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
-          const SizedBox(height: 6),
-          Text(
-            store.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (ratingCount > 0) ...[
-            const SizedBox(height: 4),
-            _StoreRating(
-              avgRating: avgRating,
-              ratingCount: ratingCount,
-              compact: true,
-            ),
-          ],
-          if (store.address != null)
-            Text(
-              store.address!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-            ),
         ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.push('/home/store/${store.id}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                      child: store.logoUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: store.logoUrl!,
+                              fit: BoxFit.cover,
+                              placeholder: (_, _) => _PlaceholderImage(),
+                              errorWidget: (_, _, _) => _PlaceholderImage(),
+                            )
+                          : _PlaceholderImage(),
+                    ),
+                    if (avgRating >= 4.0 && ratingCount >= 5)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: const BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(16),
+                              bottomRight: Radius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            '🔥 HOT',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      store.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        if (ratingCount > 0) ...[
+                          const Icon(Icons.star_rounded, color: Colors.amber, size: 12),
+                          const SizedBox(width: 2),
+                          Text(
+                            avgRating.toStringAsFixed(1),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey.shade800,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            'Đang mở cửa',
+                            style: TextStyle(fontSize: 9, color: Colors.green.shade700, fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    if (store.description != null && store.description!.isNotEmpty) ...[
+                      Text(
+                        store.description!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.grey.shade800, fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    if (store.address != null)
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on_rounded, size: 10, color: Colors.redAccent),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              store.address!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class _PlaceholderImage extends StatelessWidget {
+  final double? size;
+  const _PlaceholderImage({this.size});
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 160,
-      width: double.infinity,
-      color: Colors.grey.shade200,
-      child: Icon(Icons.restaurant, size: 48, color: Colors.grey.shade400),
+      height: size ?? double.infinity,
+      width: size ?? double.infinity,
+      color: Colors.grey.shade100,
+      child: Icon(Icons.restaurant_rounded, size: (size ?? 100) * 0.4, color: Colors.grey.shade300),
     );
   }
 }
-
-class _StoreRating extends StatelessWidget {
-  const _StoreRating({
-    required this.avgRating,
-    required this.ratingCount,
-    this.compact = false,
-  });
-
-  final double avgRating;
-  final int ratingCount;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final starColor = Colors.amber.shade700;
-    final textColor = Colors.grey.shade700;
-    final fontSize = compact ? 11.0 : 12.0;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.star, size: compact ? 14 : 15, color: starColor),
-        const SizedBox(width: 4),
-        Text(
-          '${avgRating.toStringAsFixed(1)} ($ratingCount)',
-          style: TextStyle(
-            fontSize: fontSize,
-            color: textColor,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-

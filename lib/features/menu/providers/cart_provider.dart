@@ -136,8 +136,24 @@ class CartNotifier extends StateNotifier<CartState> {
     );
   }
 
-  void clear() => state = const CartState(selectedStoreId: null);
+  void clearStore(String storeId) {
+    final updated =
+        state.items.where((i) => i.menuItem.storeId != storeId).toList();
 
+    final newSelected = state.selectedStoreId == null
+        ? null
+        : updated.any((i) => i.menuItem.storeId == state.selectedStoreId)
+            ? state.selectedStoreId
+            : null;
+
+    state = state.copyWith(
+      items: updated,
+      clearSelectedStoreId: newSelected == null,
+      selectedStoreId: newSelected,
+    );
+  }
+
+  void clear() => state = const CartState(selectedStoreId: null);
 }
 
 final cartProvider =
