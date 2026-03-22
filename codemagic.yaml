@@ -14,6 +14,9 @@ workflows:
           flutter packages pub get
       - name: Build ứng dụng iOS chưa ký (Unsigned)
         script: |
+          # Bơm một Team ID rác vào cấu hình thi hành để lừa Flutter bỏ qua lỗi "Build deployable iOS app requires Development Team"
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = com.example.fpteen;/DEVELOPMENT_TEAM = "1234567890";\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.fpteen;/g' ios/Runner.xcodeproj/project.pbxproj
+
           # Thêm các tham số --dart-define để truyền Key vào code
           flutter build ios --release --no-codesign \
             --dart-define=GROQ_KEY_1=$GROQ_KEY_1 \
