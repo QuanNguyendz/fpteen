@@ -73,13 +73,15 @@ Người dùng này trước đây hay ăn: $historyString.
 Hiện tại người dùng mong muốn: "$contextText"
 
 Hãy gợi ý cho người dùng 1 đến 5 món ăn phù hợp nhất. 
-CHỈ TRẢ VỀ DỮ LIỆU JSON ĐÚNG ĐỊNH DẠNG là một mảng (array) các object chứa hai trường:
-[
-  {
-    "id": "ID món ăn",
-    "reason": "Lý do gợi ý ngắn gọn"
-  }
-]
+BẮT BUỘC TRẢ VỀ DỮ LIỆU JSON LÀ MỘT OBJECT DUY NHẤT chứa mảng các gợi ý:
+{
+  "recommendations": [
+    {
+      "id": "ID món ăn",
+      "reason": "Lý do gợi ý ngắn gọn"
+    }
+  ]
+}
 ''';
 
       final String textResponse = await _ai.callWithRotation(

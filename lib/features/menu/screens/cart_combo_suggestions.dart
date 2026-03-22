@@ -29,7 +29,7 @@ class ComboSuggestion {
 // Key = "storeId|item1,item2,..." — thay đổi theo nội dung giỏ hàng
 // để Riverpod tạo instance mới và gọi AI lại khi thêm/bớt món.
 final comboSuggestionsProvider =
-    FutureProvider.autoDispose.family<List<ComboSuggestion>, String>((ref, compositeKey) async {
+    FutureProvider.family<List<ComboSuggestion>, String>((ref, compositeKey) async {
   // compositeKey = "storeId|id1,id2,id3" (đã sort)
   final storeId = compositeKey.split('|').first;
 
@@ -112,15 +112,17 @@ Nhiệm vụ: Gợi ý TỐI ĐA 3 món đi kèm phù hợp từ danh sách trê
 - Nếu quán chỉ bán đồ ăn (hoặc giỏ hàng đã có nước), hãy gợi ý món ăn nhẹ, topping, hoặc tráng miệng hợp vị.
 Lý do gợi ý phải ngắn gọn, cảm xúc hoặc thiết thực (dưới 10 từ).
 
-LƯU Ý QUAN TRỌNG: Nếu giỏ hàng đã đủ một bữa ăn hoàn chỉnh, hoặc Menu không còn món nào thực sự hợp lý để ăn kèm, hãy trả về mảng rỗng: []
+LƯU Ý QUAN TRỌNG: Nếu giỏ hàng đã đủ một bữa ăn hoàn chỉnh, hoặc Menu không còn món nào thực sự hợp lý để ăn kèm, hãy trả về mảng rỗng: {"items": []}
 
-CHỈ TRẢ VỀ JSON (mảng), không thêm gì khác:
-[
-  {
-    "idx": <số thứ tự món>,
-    "reason": "<Lý do ngắn gọn>"
-  }
-]
+BẮT BUỘC TRẢ VỀ JSON LÀ MỘT OBJECT DUY NHẤT (không thêm text giải thích, không bọc mảng ở ngoài cùng):
+{
+  "items": [
+    {
+      "idx": <số thứ tự món>,
+      "reason": "<Lý do ngắn gọn>"
+    }
+  ]
+}
 ''';
 
   String text = await GroqKeyManager.instance.callWithRotation(
