@@ -128,9 +128,18 @@ CHỈ TRẢ VỀ JSON (mảng), không thêm gì khác:
     isJsonResponse: true,
   );
 
-  List<dynamic> decoded;
+  List<dynamic> decoded = [];
   try {
-    decoded = jsonDecode(text) as List<dynamic>;
+    final dynamic rawDecoded = jsonDecode(text);
+    if (rawDecoded is List) {
+      decoded = rawDecoded;
+    } else if (rawDecoded is Map) {
+      final firstList = rawDecoded.values.firstWhere(
+        (v) => v is List,
+        orElse: () => <dynamic>[],
+      ) as List<dynamic>;
+      decoded = firstList;
+    }
   } catch (e) {
     log('[ComboSuggestions] JSON parse FAILED: $e\nRaw: $text', name: 'Groq');
     return [];
