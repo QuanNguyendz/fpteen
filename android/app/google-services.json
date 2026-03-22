@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "407560032856",
+    "project_id": "fpteen-a677b",
+    "storage_bucket": "fpteen-a677b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:407560032856:android:d568bf374a7a6d6d72302d",
+        "android_client_info": {
+          "package_name": "com.example.fpteen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGw_XK_fITcHQLDwYteHLIA-mPEX66qFw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

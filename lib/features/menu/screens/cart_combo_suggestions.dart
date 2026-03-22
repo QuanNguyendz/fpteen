@@ -71,9 +71,18 @@ final comboSuggestionsProvider =
       .toList();
   if (available.isEmpty) return [];
 
+  String _truncate(String? text) {
+    if (text == null) return '';
+    final t = text.replaceAll('\n', ' ').trim();
+    return t.length > 80 ? '${t.substring(0, 77)}...' : t;
+  }
+
   // Chuỗi mô tả giỏ hàng
   final cartStr = cartMenuItems
-      .map((m) => '- ${m.name}${m.description != null ? " (${m.description})" : ""}')
+      .map((m) {
+        final d = _truncate(m.description);
+        return '- ${m.name}${d.isNotEmpty ? " ($d)" : ""}';
+      })
       .join('\n');
 
   // Giới hạn 20 món gửi lên AI (đồ uống ưu tiên lên đầu để AI dễ gợi ý hơn)
@@ -94,32 +103,36 @@ final comboSuggestionsProvider =
   final indexedItems = limited.asMap().entries.toList(); // {0: item, 1: item, ...}
   final itemByIndex  = {for (final e in indexedItems) (e.key + 1): e.value};
   final menuStr = indexedItems
-      .map((e) => '${e.key + 1}. ${e.value.name} | ${e.value.price}đ'
-          '${e.value.description != null ? " | ${e.value.description}" : ""}')
+      .map((e) {
+        final d = _truncate(e.value.description);
+        return '${e.key + 1}. ${e.value.name} | ${e.value.price}đ${d.isNotEmpty ? " | $d" : ""}';
+      })
       .join('\n');
 
   final prompt = '''
-Bạn là trợ lý gợi ý combo thức ăn thông minh trong canteen.
+Bạn là trợ lý AI chuyên gợi ý combo đồ ăn/thức uống thông minh.
 
-Giỏ hàng hiện tại:
+Giỏ hàng hiện tại của khách:
 $cartStr
 
-Menu còn lại của quán (STT | Tên | Giá):
+Danh sách món còn lại của quán (STT | Tên | Giá | Mô tả):
 $menuStr
 
-Nhiệm vụ: Gợi ý TỐI ĐA 3 món đi kèm phù hợp từ danh sách trên.
-- Nếu danh sách có đồ uống, ưu tiên gợi ý đồ uống để tạo combo.
-- Nếu quán chỉ bán đồ ăn (hoặc giỏ hàng đã có nước), hãy gợi ý món ăn nhẹ, topping, hoặc tráng miệng hợp vị.
-Lý do gợi ý phải ngắn gọn, cảm xúc hoặc thiết thực (dưới 10 từ).
+Nhiệm vụ: Gợi ý TỐI ĐA 3 món CHÍNH XÁC TỪ DANH SÁCH TRÊN để ăn kèm/uống kèm cho phù hợp.
+- Nếu giỏ chưa có nước, ưu tiên cao nhất là đồ uống.
+- Nếu giỏ đã có nước, gợi ý đồ ăn nhẹ, topping, tráng miệng.
+- Lý do gợi ý giải thích sự cân bằng hương vị (ví dụ: "Giải khát chống ngán", "Thêm topping cho trà sữa") dài dưới 15 từ.
 
-LƯU Ý QUAN TRỌNG: Nếu giỏ hàng đã đủ một bữa ăn hoàn chỉnh, hoặc Menu không còn món nào thực sự hợp lý để ăn kèm, hãy trả về mảng rỗng: {"items": []}
+QUY TẮC BẮT BUỘC:
+1. TUYỆT ĐỐI KHÔNG BỊA RA món ăn không có trong danh sách. Chỉ sử dụng "idx" là STT có thật trong danh sách món.
+2. Nếu giỏ hàng đã quá đủ món (vd: đã có cơm + nước + tráng miệng) hoặc không có món nào hợp lý để mix, BẮT BUỘC trả về mảng rỗng: {"items": []}. Không cố gắng ép người dùng mua thêm đồ vô nghĩa.
 
-BẮT BUỘC TRẢ VỀ JSON LÀ MỘT OBJECT DUY NHẤT (không thêm text giải thích, không bọc mảng ở ngoài cùng):
+BẮT BUỘC TRẢ VỀ JSON HỢP LỆ THEO CẤU TRÚC:
 {
   "items": [
     {
-      "idx": <số thứ tự món>,
-      "reason": "<Lý do ngắn gọn>"
+      "idx": <số thứ tự>,
+      "reason": "<Lý do thuyết phục nhưng cực ngắn gọn>"
     }
   ]
 }

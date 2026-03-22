@@ -17,9 +17,21 @@ class AppConstants {
   static const _k3 = String.fromEnvironment('GROQ_KEY_3');
   static const _k4 = String.fromEnvironment('GROQ_KEY_4');
 
-  static List<String> get groqApiKeys => [_k1, _k2, _k3, _k4]
-      .where((k) => k.isNotEmpty)
-      .toList();
+  static List<String> get groqApiKeys {
+    // TẠM ẨN KEY ĐỂ PUSH LÊN GIT AN TOÀN
+    // TÍ NỮA BẠN DÁN LẠI 4 KEY VÀO ĐÂY NHÉ:
+    final hardcodedKeys = [
+      '',
+      '',
+      '', 
+      '', 
+    ];
+
+    return [
+      _k1, _k2, _k3, _k4,
+      ...hardcodedKeys
+    ].where((k) => k.trim().length > 15).toSet().toList();
+  }
 
   static String get groqApiKey => groqApiKeys.isNotEmpty ? groqApiKeys.first : '';
 

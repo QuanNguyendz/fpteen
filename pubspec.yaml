@@ -52,6 +52,8 @@ dependencies:
   screenshot: ^3.0.0
   gal: ^2.3.0
   permission_handler: ^11.3.1
+  firebase_core: ^4.5.0
+  firebase_messaging: ^16.1.2
 
 dev_dependencies:
   flutter_test:

@@ -7,6 +7,7 @@ import 'package:fpteen/data/models/store_model.dart';
 import 'package:fpteen/features/auth/providers/auth_provider.dart';
 import 'package:fpteen/features/home/providers/stores_provider.dart';
 import 'package:fpteen/features/menu/providers/cart_provider.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fpteen/shared/widgets/app_error_widget.dart';
 import 'package:fpteen/shared/widgets/empty_state_widget.dart';
 import 'package:fpteen/shared/widgets/loading_widget.dart';
@@ -20,6 +21,60 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _isGridView = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupPushNotifications();
+  }
+
+  Future<void> _setupPushNotifications() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission();
+      await messaging.subscribeToTopic('flash_sales');
+
+      // Bắt thông báo cục bộ chỉ hiển thị khi Sinh viên đang ĐỨNG tại HomeScreen
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (message.notification != null && mounted) {
+          // Ktra HomeScreen có đang là màn hình hiển thị trên cùng không
+          if (ModalRoute.of(context)?.isCurrent == true) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message.notification!.title ?? 'Flash Sale!',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      message.notification!.body ?? '',
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ],
+                ),
+                backgroundColor: Colors.orange.shade800,
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 5),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                margin: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
+                elevation: 6,
+              ),
+            );
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Lỗi cài đặt Push Notification: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -9,7 +9,17 @@ class CartItemModel {
   final MenuItemModel menuItem;
   final int quantity;
 
-  int get subtotal => menuItem.price * quantity;
+  int get currentPrice {
+    if (menuItem.isFlashSale &&
+        menuItem.flashSalePrice != null &&
+        menuItem.flashSaleEndTime != null &&
+        menuItem.flashSaleEndTime!.isAfter(DateTime.now())) {
+      return menuItem.flashSalePrice!;
+    }
+    return menuItem.price;
+  }
+
+  int get subtotal => currentPrice * quantity;
 
   CartItemModel copyWith({int? quantity}) => CartItemModel(
         menuItem: menuItem,

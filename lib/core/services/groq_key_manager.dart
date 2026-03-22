@@ -27,7 +27,7 @@ class GroqKeyManager {
   static const _cooldownSeconds = 10;
   static const _retryDelayMs = 1000;
 
-  /// Gọi Groq API với tự động xoay key khi gặp bất kỳ lỗi nào.
+  /// Gọi Groq API với tự động xoay key khi gặp lỗi.
   Future<String> callWithRotation({
     required String prompt,
     String model = 'llama-3.1-8b-instant',

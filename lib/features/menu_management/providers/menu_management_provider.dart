@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:fpteen/data/models/menu_item_model.dart';
 import 'package:fpteen/data/repositories/menu_repository.dart';
 import 'package:fpteen/features/home/providers/stores_provider.dart';
@@ -35,13 +37,14 @@ class MenuManagementState {
 }
 
 class MenuManagementNotifier extends StateNotifier<MenuManagementState> {
-  MenuManagementNotifier(this._menuRepo, this._storeId)
+  MenuManagementNotifier(this._menuRepo, this._storeId, this._storeName)
       : super(const MenuManagementState(isLoading: true)) {
     _load();
   }
 
   final MenuRepository _menuRepo;
   final String _storeId;
+  final String _storeName;
 
   Future<void> _load() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -63,6 +66,10 @@ class MenuManagementNotifier extends StateNotifier<MenuManagementState> {
     String? categoryId,
     File? imageFile,
     required bool isAvailable,
+    required bool isFlashSale,
+    int? flashSalePrice,
+    DateTime? flashSaleEndTime,
+    int? flashSaleQuantity,
   }) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
@@ -79,6 +86,10 @@ class MenuManagementNotifier extends StateNotifier<MenuManagementState> {
         'category_id': categoryId,
         'image_url': imageUrl,
         'is_available': isAvailable,
+        'is_flash_sale': isFlashSale,
+        'flash_sale_price': flashSalePrice,
+        'flash_sale_end_time': flashSaleEndTime?.toIso8601String(),
+        'flash_sale_quantity': flashSaleQuantity,
       };
 
       if (existing == null) {
@@ -94,6 +105,24 @@ class MenuManagementNotifier extends StateNotifier<MenuManagementState> {
           isSaving: false,
         );
       }
+
+      // Xử lý báo Edge Function gửi Push Notification
+      if (isFlashSale && flashSalePrice != null) {
+        try {
+          // Bắn báo hiệu Firebase (qua Supabase Edge Function)
+          await Supabase.instance.client.functions.invoke(
+            'send-flash-sale-push',
+            body: {
+              'itemName': name,
+              'price': flashSalePrice,
+              'storeName': _storeName,
+            },
+          );
+        } catch (e) {
+          debugPrint('Could not invoke edge function: $e');
+        }
+      }
+
       return true;
     } catch (e) {
       state = state.copyWith(isSaving: false, error: e.toString());
@@ -133,8 +162,8 @@ class MenuManagementNotifier extends StateNotifier<MenuManagementState> {
 
 final menuManagementProvider = StateNotifierProvider.autoDispose<
     MenuManagementNotifier, MenuManagementState>((ref) {
-  final storeId = ref.watch(myStoreProvider).valueOrNull?.id ?? '';
-  return MenuManagementNotifier(ref.watch(menuRepositoryProvider), storeId);
+  final store = ref.watch(myStoreProvider).valueOrNull;
+  return MenuManagementNotifier(ref.watch(menuRepositoryProvider), store?.id ?? '', store?.name ?? 'Store');
 });
 
 

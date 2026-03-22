@@ -340,6 +340,13 @@ class _MenuItemTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final qty = ref.watch(cartProvider.select((c) => c.quantityOf(item.id)));
     final theme = Theme.of(context);
+    
+    final bool isFlashSaleActive = item.isFlashSale && 
+        item.flashSalePrice != null && 
+        item.flashSaleEndTime != null && 
+        item.flashSaleEndTime!.isAfter(DateTime.now());
+    
+    final int displayPrice = isFlashSaleActive ? item.flashSalePrice! : item.price;
 
     return Opacity(
       opacity: item.isAvailable ? 1.0 : 0.5,
@@ -355,22 +362,48 @@ class _MenuItemTile extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Thumbnail
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: item.imageUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: item.imageUrl!,
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(
-                        width: 80,
-                        height: 80,
-                        color: Colors.grey.shade200,
-                        child: Icon(Icons.fastfood_outlined,
-                            color: Colors.grey.shade400),
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: item.imageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: item.imageUrl!,
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            width: 80,
+                            height: 80,
+                            color: Colors.grey.shade200,
+                            child: Icon(Icons.fastfood_outlined,
+                                color: Colors.grey.shade400),
+                          ),
+                  ),
+                  if (isFlashSaleActive)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        decoration: const BoxDecoration(
+                          color: Colors.orange,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(12),
+                            bottomRight: Radius.circular(8),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bolt, color: Colors.white, size: 10),
+                            Text('SALE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
                       ),
+                    ),
+                ],
               ),
               const SizedBox(width: 12),
               // Info
@@ -406,14 +439,37 @@ class _MenuItemTile extends ConsumerWidget {
                           style: TextStyle(
                               fontSize: 12, color: Colors.grey.shade600)),
                     const SizedBox(height: 4),
-                    Text(
-                      _vndFormat.format(item.price),
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                    if (isFlashSaleActive)
+                      Row(
+                        children: [
+                          Text(
+                            _vndFormat.format(displayPrice),
+                            style: TextStyle(
+                              color: Colors.orange.shade700,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _vndFormat.format(item.price),
+                            style: TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              color: Colors.grey.shade500,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        _vndFormat.format(displayPrice),
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
