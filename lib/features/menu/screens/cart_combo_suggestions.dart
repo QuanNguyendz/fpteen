@@ -24,10 +24,13 @@ class ComboSuggestion {
 }
 
 // ── Provider ────────────────────────────────────────────────
+// Key = "storeId|item1,item2,..." — thay đổi theo nội dung giỏ hàng
+// để Riverpod tạo instance mới và gọi AI lại khi thêm/bớt món.
 final comboSuggestionsProvider =
-    FutureProvider.family<List<ComboSuggestion>, String>((ref, storeId) async {
-  // Chỉ đọc 1 lần khi provider khởi tạo — KHÔNG watch để tránh
-  // tự refresh khi người dùng thêm món gợi ý vào giỏ.
+    FutureProvider.autoDispose.family<List<ComboSuggestion>, String>((ref, compositeKey) async {
+  // compositeKey = "storeId|id1,id2,id3" (đã sort)
+  final storeId = compositeKey.split('|').first;
+
   final cartItemIds = ref
       .read(cartProvider)
       .itemsForStore(storeId)
@@ -35,9 +38,8 @@ final comboSuggestionsProvider =
       .toSet();
   if (cartItemIds.isEmpty) return [];
 
-  final menuAsync = ref.read(storeMenuProvider(storeId));
-  final menuData = menuAsync.valueOrNull;
-  if (menuData == null) return [];
+  // Dùng .future để chờ menu tải xong — tránh null khi store vừa vào giỏ lần đầu
+  final menuData = await ref.read(storeMenuProvider(storeId).future);
 
   final allItems = [
     ...menuData.uncategorized,
@@ -134,7 +136,16 @@ class CartComboSuggestions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final suggestionsAsync = ref.watch(comboSuggestionsProvider(storeId));
+    // Watch cart để tính composite key — mỗi khi giỏ thay đổi, key mới → gọi AI mới
+    final cartItemIds = ref
+        .watch(cartProvider)
+        .itemsForStore(storeId)
+        .map((i) => i.menuItem.id)
+        .toList()
+      ..sort();
+    final compositeKey = '$storeId|${cartItemIds.join(",")}';
+    
+    final suggestionsAsync = ref.watch(comboSuggestionsProvider(compositeKey));
     return suggestionsAsync.when(
       loading: () => const _SuggestionLoading(),
     error: (err, _) => Container(

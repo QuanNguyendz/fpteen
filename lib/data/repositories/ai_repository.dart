@@ -87,7 +87,22 @@ CHỈ TRẢ VỀ DỮ LIỆU JSON ĐÚNG ĐỊNH DẠNG là một mảng (array)
         isJsonResponse: true,
       );
 
-      final List<dynamic> decoded = jsonDecode(textResponse);
+      // Groq đôi khi bọc mảng trong object {'recommendations': [...]}
+      // hoặc trả thẳng mảng [...]. Xử lý cả 2 trường hợp.
+      final dynamic rawDecoded = jsonDecode(textResponse);
+      final List<dynamic> decoded;
+      if (rawDecoded is List) {
+        decoded = rawDecoded;
+      } else if (rawDecoded is Map) {
+        // Lấy giá trị đầu tiên trong map mà là List
+        final firstList = rawDecoded.values.firstWhere(
+          (v) => v is List,
+          orElse: () => <dynamic>[],
+        ) as List<dynamic>;
+        decoded = firstList;
+      } else {
+        decoded = [];
+      }
       final List<Map<String, dynamic>> finalResults = [];
       
       for (var aiItem in decoded) {
