@@ -17,13 +17,26 @@ class AiRepository {
     try {
       final menuData = await _supabase
           .from('menu_items')
-          .select('id, name, price, description, store_id, image_url, stores(name)')
+          .select('id, name, price, description, store_id, image_url, stores(name, is_active)')
           .eq('is_available', true);
           
       final List<dynamic> menuList = menuData as List<dynamic>;
       final Map<String, Map<String, dynamic>> menuMap = {};
+      
+      // Lọc bỏ các món ăn rác/test (không có cửa hàng) 
+      // VÀ phải thuộc về cửa hàng đang hoạt động (is_active = true)
+      final validItems = menuList.where((m) {
+        final store = m['stores'];
+        if (store == null) return false;
+        
+        final storeName = store['name'];
+        final isActive = store['is_active'] == true;
+        
+        return isActive && storeName != null && storeName.toString().trim().isNotEmpty;
+      }).toList();
+
       // Giới hạn tối đa 30 món gửi lên AI để tránh lỗi 413 (Request Too Large)
-      final limitedMenu = menuList.take(30).toList();
+      final limitedMenu = validItems.take(30).toList();
       final menuString = limitedMenu.map((m) {
         final storeName = m['stores']?['name'] ?? '';
         menuMap[m['id'].toString()] = {
