@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -305,7 +306,7 @@ class _SuggestionItemRow extends ConsumerWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  _vndFmt.format(item.price),
+                  _vndFormat.format(item.price),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,

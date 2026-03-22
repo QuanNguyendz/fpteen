@@ -137,29 +137,12 @@ CHỈ TRẢ VỀ JSON ĐÚNG ĐỊNH DẠNG sau (không giải thích thêm):
 ''';
 
     try {
-      final config = GenerationConfig(responseMimeType: 'application/json');
-      final textResponse = await _ai.callWithRotation<String?>(
-        generationConfig: config,
-        promptBuilder: (m) async {
-          final resp = await m.generateContent([Content.text(prompt)]);
-          return resp.text;
-        },
+      final String textResponse = await _ai.callWithRotation(
+        prompt: prompt,
+        isJsonResponse: true,
       );
 
-      if (textResponse == null || textResponse.isEmpty) {
-        throw Exception("Không nhận được phản hồi từ AI");
-      }
-
-      String jsonStr = textResponse.trim();
-      if (jsonStr.startsWith('```json')) {
-        jsonStr = jsonStr.replaceFirst('```json', '');
-        if (jsonStr.endsWith('```')) jsonStr = jsonStr.substring(0, jsonStr.length - 3);
-      } else if (jsonStr.startsWith('```')) {
-        jsonStr = jsonStr.replaceFirst('```', '');
-        if (jsonStr.endsWith('```')) jsonStr = jsonStr.substring(0, jsonStr.length - 3);
-      }
-
-      final decoded = jsonDecode(jsonStr.trim()) as Map<String, dynamic>;
+      final decoded = jsonDecode(textResponse.trim()) as Map<String, dynamic>;
       return decoded;
     } catch (e) {
       throw AppException("Lỗi phân tích dinh dưỡng: $e");
