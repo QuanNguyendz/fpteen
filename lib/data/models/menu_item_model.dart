@@ -11,6 +11,7 @@ class MenuItemModel {
     required this.createdAt,
     this.avgRating,
     this.ratingCount,
+    this.nutritionInfo,
   });
 
   final String id;
@@ -24,6 +25,7 @@ class MenuItemModel {
   final DateTime createdAt;
   final double? avgRating;
   final int? ratingCount;
+  final Map<String, dynamic>? nutritionInfo;
 
   factory MenuItemModel.fromJson(Map<String, dynamic> json) => MenuItemModel(
         id: json['id'] as String,
@@ -37,6 +39,7 @@ class MenuItemModel {
         createdAt: DateTime.parse(json['created_at'] as String),
         avgRating: (json['avg_rating'] as num?)?.toDouble(),
         ratingCount: (json['rating_count'] as num?)?.toInt(),
+        nutritionInfo: json['nutrition_info'] as Map<String, dynamic>?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +54,7 @@ class MenuItemModel {
         'created_at': createdAt.toIso8601String(),
         'avg_rating': avgRating,
         'rating_count': ratingCount,
+        if (nutritionInfo != null) 'nutrition_info': nutritionInfo,
       };
 
   MenuItemModel copyWith({
@@ -62,6 +66,7 @@ class MenuItemModel {
     String? categoryId,
     double? avgRating,
     int? ratingCount,
+    Map<String, dynamic>? nutritionInfo,
   }) =>
       MenuItemModel(
         id: id,
@@ -75,6 +80,7 @@ class MenuItemModel {
         createdAt: createdAt,
         avgRating: avgRating ?? this.avgRating,
         ratingCount: ratingCount ?? this.ratingCount,
+        nutritionInfo: nutritionInfo ?? this.nutritionInfo,
       );
 }
 

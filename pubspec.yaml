@@ -52,7 +52,6 @@ dependencies:
   screenshot: ^3.0.0
   gal: ^2.3.0
   permission_handler: ^11.3.1
-  google_generative_ai: ^0.4.7
 
 dev_dependencies:
   flutter_test:

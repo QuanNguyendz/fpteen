@@ -1,16 +1,15 @@
 import 'dart:convert';
-import 'dart:developer';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fpteen/core/services/gemini_key_manager.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
+import 'package:fpteen/core/services/groq_key_manager.dart';
 import 'package:fpteen/data/models/menu_item_model.dart';
 import 'package:fpteen/features/menu/providers/cart_provider.dart';
 import 'package:fpteen/features/menu/providers/menu_provider.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:intl/intl.dart';
 
-final _vndFmt = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
+final _vndFormat = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
 
 // ── App colors ──────────────────────────────────────────────
 const _kOrange = Color(0xFFE85D04);
@@ -104,39 +103,16 @@ CHỈ TRẢ VỀ JSON (mảng), không thêm gì khác:
 ]
 ''';
 
-  final config = GenerationConfig(
-    responseMimeType: 'application/json',
-    responseSchema: Schema.array(
-      items: Schema.object(
-        properties: {
-          'idx': Schema.integer(description: 'Số thứ tự món trong danh sách'),
-          'reason': Schema.string(description: 'Lý do ngắn gọn (dưới 10 từ)'),
-        },
-      ),
-    ),
+  String text = await GroqKeyManager.instance.callWithRotation(
+    prompt: prompt,
+    isJsonResponse: true,
   );
-
-  String text = await GeminiKeyManager.instance.callWithRotation<String>(
-    model: 'gemini-2.5-flash',
-    generationConfig: config,
-    promptBuilder: (m) async {
-      final resp = await m.generateContent([Content.text(prompt)]);
-      return resp.text?.trim() ?? '';
-    },
-  );
-
-  // Bóc code-fence nếu model trả về dạng ```json ... ```
-  if (text.startsWith('```')) {
-    text = text.replaceFirst(RegExp(r'^```(?:json)?\s*'), '');
-    if (text.endsWith('```')) text = text.substring(0, text.length - 3);
-    text = text.trim();
-  }
 
   List<dynamic> decoded;
   try {
     decoded = jsonDecode(text) as List<dynamic>;
   } catch (e) {
-    log('[ComboSuggestions] JSON parse FAILED: $e\nRaw: $text', name: 'Gemini');
+    log('[ComboSuggestions] JSON parse FAILED: $e\nRaw: $text', name: 'Groq');
     return [];
   }
 

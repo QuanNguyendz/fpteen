@@ -346,8 +346,7 @@ class _MenuItemTile extends ConsumerWidget {
       child: GestureDetector(
         onTap: () => showNutritionSheet(
           context,
-          itemName: item.name,
-          description: item.description,
+          item: item,
         ),
         behavior: HitTestBehavior.opaque,
         child: Padding(

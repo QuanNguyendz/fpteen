@@ -1,33 +1,28 @@
 import 'dart:convert';
 import 'package:fpteen/core/errors/app_exception.dart';
-import 'package:fpteen/core/services/gemini_key_manager.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:fpteen/core/services/groq_key_manager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AiRepository {
   AiRepository(this._supabase);
 
   final SupabaseClient _supabase;
-  final _ai = GeminiKeyManager.instance;
+  final _ai = GroqKeyManager.instance;
 
-  /// Phân tích và gọi Gemini trả về JSON danh sách món ăn đầy đủ chi tiết
+  /// Phân tích và gọi AI trả về JSON danh sách món ăn đầy đủ chi tiết
   Future<List<Map<String, dynamic>>> getFoodRecommendation({
     required String customerId,
-    required String contextText, // Bối cảnh: "Đang mưa, thèm ăn cay..."
+    required String contextText,
   }) async {
     try {
-      // 1. Fetch all available menu items
       final menuData = await _supabase
           .from('menu_items')
           .select('id, name, price, description, store_id, image_url, stores(name)')
           .eq('is_available', true);
           
       final List<dynamic> menuList = menuData as List<dynamic>;
-      
-      // Tạo một map để lookup thông tin nhanh khi AI trả về ID
       final Map<String, Map<String, dynamic>> menuMap = {};
       
-      // Xây dựng chuỗi menu thu gọn cho AI
       final menuString = menuList.map((m) {
         final storeName = m['stores']?['name'] ?? '';
         menuMap[m['id'].toString()] = {
@@ -42,7 +37,6 @@ class AiRepository {
         return "- ID: ${m['id']}, Tên: ${m['name']}, Giá: ${m['price']}đ, Quán: $storeName${m['description'] != null ? ', Mô tả: ${m['description']}' : ''}";
       }).join('\n');
 
-      // 2. Fetch user order history 
       final orderData = await _supabase
           .from('orders')
           .select('order_items(menu_items(name))')
@@ -65,7 +59,6 @@ class AiRepository {
           ? "Người dùng mới, chưa từng đặt hàng." 
           : historyItems.toSet().join(', ');
 
-      // 3. Build Prompt
       final prompt = '''
 Bạn là một trợ lý ẩm thực thông minh của căng tin trường học (gồm nhiều quán). 
 Dưới đây là Menu tổng hợp hiện đang mở bán: 
@@ -85,35 +78,12 @@ CHỈ TRẢ VỀ DỮ LIỆU JSON ĐÚNG ĐỊNH DẠNG là một mảng (array)
 ]
 ''';
 
-      // 4. Call Gemini with key rotation
-      final config = GenerationConfig(responseMimeType: 'application/json');
-      final textResponse = await _ai.callWithRotation<String?>(
-        generationConfig: config,
-        promptBuilder: (m) async {
-          final resp = await m.generateContent([Content.text(prompt)]);
-          return resp.text;
-        },
+      final String textResponse = await _ai.callWithRotation(
+        prompt: prompt,
+        isJsonResponse: true,
       );
 
-      if (textResponse == null || textResponse.isEmpty) {
-        throw Exception("Không nhận được phản hồi từ AI");
-      }
-
-      // Xử lý textResponse có thể bị bọc bởi markdown
-      String jsonStr = textResponse.trim();
-      if (jsonStr.startsWith('```json')) {
-        jsonStr = jsonStr.replaceFirst('```json', '');
-        if (jsonStr.endsWith('```')) {
-           jsonStr = jsonStr.substring(0, jsonStr.length - 3);
-        }
-      } else if (jsonStr.startsWith('```')) {
-        jsonStr = jsonStr.replaceFirst('```', '');
-        if (jsonStr.endsWith('```')) {
-           jsonStr = jsonStr.substring(0, jsonStr.length - 3);
-        }
-      }
-
-      final List<dynamic> decoded = jsonDecode(jsonStr.trim());
+      final List<dynamic> decoded = jsonDecode(textResponse);
       final List<Map<String, dynamic>> finalResults = [];
       
       for (var aiItem in decoded) {

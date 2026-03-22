@@ -9,25 +9,19 @@ class AppConstants {
   static const String supabaseUrl = 'https://cfsazspmdabmmesydunl.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_ZnvZ8uP_uKbcw4_ngwrmIw_DhEIP7uU';
   
-  // ── Gemini AI ─────────────────────────────────────────────
-  // Keys được truyền qua --dart-define khi build.
-  // KHÔNG đặt key thật trực tiếp ở đây — dùng Codemagic Environment Variables.
-  // Xem hướng dẫn: thêm GEMINI_KEY_1, GEMINI_KEY_2, GEMINI_KEY_3 vào Codemagic.
-  static const _k1 = String.fromEnvironment('GEMINI_KEY_1');
-  static const _k2 = String.fromEnvironment('GEMINI_KEY_2');
-  static const _k3 = String.fromEnvironment('GEMINI_KEY_3');
-  static const _k4 = String.fromEnvironment('GEMINI_KEY_4');
-  static const _k5 = String.fromEnvironment('GEMINI_KEY_5');
-  static const _k6 = String.fromEnvironment('GEMINI_KEY_6');
-  static const _k7 = String.fromEnvironment('GEMINI_KEY_7');
-  static const _k8 = String.fromEnvironment('GEMINI_KEY_8');
+  // ── Groq AI ─────────────────────────────────────────────
+  // Cấu hình tương tự với các biến môi trường
+  // Xem hướng dẫn: thêm GROQ_KEY_1, GROQ_KEY_2... vào Codemagic.
+  static const _k1 = String.fromEnvironment('GROQ_KEY_1');
+  static const _k2 = String.fromEnvironment('GROQ_KEY_2');
+  static const _k3 = String.fromEnvironment('GROQ_KEY_3');
+  static const _k4 = String.fromEnvironment('GROQ_KEY_4');
 
-  static List<String> get geminiApiKeys => [_k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8]
+  static List<String> get groqApiKeys => [_k1, _k2, _k3, _k4]
       .where((k) => k.isNotEmpty)
       .toList();
 
-  /// Giữ lại để tương thích với code cũ — trỏ tới key đầu tiên.  
-  static String get geminiApiKey => geminiApiKeys.isNotEmpty ? geminiApiKeys.first : '';
+  static String get groqApiKey => groqApiKeys.isNotEmpty ? groqApiKeys.first : '';
 
   // ── Payment ───────────────────────────────────────────────
   // The WebView intercepts navigation to this URL pattern to detect payment completion.

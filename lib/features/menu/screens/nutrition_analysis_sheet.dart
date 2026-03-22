@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fpteen/core/services/gemini_key_manager.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:fpteen/core/services/groq_key_manager.dart';
+import 'package:fpteen/data/models/menu_item_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
+import 'dart:developer';
 
 // ── App colors ──────────────────────────────────────────────
 const _kOrange = Color(0xFFE85D04);
 const _kAmber  = Color(0xFFFFB703);
 
 // ── Provider ────────────────────────────────────────────────
-final _nutritionProvider = FutureProvider.autoDispose
-    .family<Map<String, dynamic>, ({String name, String? description})>(
-  (ref, args) async {
-    final descPart = (args.description != null && args.description!.isNotEmpty)
-        ? ', Mô tả: ${args.description}'
+final _nutritionProvider = FutureProvider.family<Map<String, dynamic>, MenuItemModel>(
+  (ref, item) async {
+    if (item.nutritionInfo != null) {
+      return item.nutritionInfo!;
+    }
+
+    final descPart = (item.description != null && item.description!.isNotEmpty)
+        ? ', Mô tả: ${item.description}'
         : '';
 
     final prompt = '''
 Bạn là chuyên gia dinh dưỡng. Hãy phân tích món ăn sau:
-Tên món: "${args.name}"$descPart
+Tên món: "${item.name}"$descPart
 
 CHỈ TRẢ VỀ JSON ĐÚNG ĐỊNH DẠNG sau (không giải thích thêm):
 {
@@ -39,49 +44,51 @@ CHỈ TRẢ VỀ JSON ĐÚNG ĐỊNH DẠNG sau (không giải thích thêm):
 }
 ''';
 
-    final config = GenerationConfig(responseMimeType: 'application/json');
-    String text = await GeminiKeyManager.instance.callWithRotation<String>(
-      generationConfig: config,
-      promptBuilder: (m) async {
-        final resp = await m.generateContent([Content.text(prompt)]);
-        return resp.text?.trim() ?? '';
-      },
+    final String text = await GroqKeyManager.instance.callWithRotation(
+      prompt: prompt,
+      isJsonResponse: true,
     );
-    if (text.startsWith('```json')) {
-      text = text.replaceFirst('```json', '');
-      if (text.endsWith('```')) text = text.substring(0, text.length - 3);
-    } else if (text.startsWith('```')) {
-      text = text.replaceFirst('```', '');
-      if (text.endsWith('```')) text = text.substring(0, text.length - 3);
+    
+    final resultMap = jsonDecode(text.trim()) as Map<String, dynamic>;
+
+    try {
+      await Supabase.instance.client.rpc(
+        'save_menu_item_nutrition',
+        params: {
+          'p_item_id': item.id,
+          'p_nutrition': resultMap,
+        },
+      );
+      log('Đã lưu nutrition cho ${item.name} vào máy chủ', name: 'AI_CACHE');
+    } catch (e) {
+      log('Lỗi không thể lưu DB Cache AI cho item ${item.id}: $e');
     }
-    return jsonDecode(text.trim()) as Map<String, dynamic>;
+
+    return resultMap;
   },
 );
 
 // ── Entry point ─────────────────────────────────────────────
 void showNutritionSheet(
   BuildContext context, {
-  required String itemName,
-  String? description,
+  required MenuItemModel item,
 }) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _NutritionSheet(itemName: itemName, description: description),
+    builder: (_) => _NutritionSheet(item: item),
   );
 }
 
 // ── Sheet ────────────────────────────────────────────────────
 class _NutritionSheet extends ConsumerWidget {
-  const _NutritionSheet({required this.itemName, this.description});
-  final String itemName;
-  final String? description;
+  const _NutritionSheet({required this.item});
+  final MenuItemModel item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final args = (name: itemName, description: description);
-    final nutritionAsync = ref.watch(_nutritionProvider(args));
+    final nutritionAsync = ref.watch(_nutritionProvider(item));
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -135,7 +142,7 @@ class _NutritionSheet extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            itemName,
+                            item.name,
                             style: TextStyle(
                                 fontSize: 13, color: Colors.grey.shade600),
                             maxLines: 1,
