@@ -25,8 +25,17 @@ final _nutritionProvider = FutureProvider.family<Map<String, dynamic>, ({String 
         : '';
 
     final prompt = '''
-Bạn là chuyên gia dinh dưỡng. Phân tích món ăn sau và trả về JSON:
+Bạn là chuyên gia dinh dưỡng của Việt Nam. Xin hãy phân tích món ăn sau dựa trên khẩu phần 1 người ăn bình thường (chuẩn Việt Nam) và trả về nội dung dưới định dạng JSON:
 Tên món: "${args.name}"$descPart
+
+Quy tắc ước tính calo (chuẩn khẩu phần 1 người):
+- Cân nhắc kĩ: Cơm/Mì/Cháo/Phở/Bún (khoảng 400-600 kcal tuỳ thịt)
+- Gà rán/Pizza (khoảng 250-400 kcal/phần)
+- Trà sữa/trà đào/trà trái cây (size M khoảng 200-350 kcal)
+- Đồ ăn vặt nhỏ (khô gà, khoai mỡ, cá viên chiên 1 xiên) khoảng 100-250 kcal.
+
+Quy tắc cảnh báo dị ứng:
+CHỈ ghi các nhóm dị ứng cực kỳ rõ ràng dựa vào nguyên liệu (VD: "Sữa", "Đậu phộng", "Hải sản", "Đậu nành", "Gluten/Bột mì", "Trứng"). NẾU KHÔNG CÓ THÌ BẮT BUỘC TRẢ VỀ MẢNG RỖNG []. Không bịa ra cảnh báo vô lý.
 
 CHỈ TRẢ VỀ JSON (không giải thích thêm):
 {
