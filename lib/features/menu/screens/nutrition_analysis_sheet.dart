@@ -263,13 +263,35 @@ class _NutritionBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final calories = data['calories'] ?? 0;
-    final ingredients = List<String>.from(data['ingredients'] ?? []);
-    final nutrients = data['nutrients'] as Map<String, dynamic>? ?? {};
-    final allergyWarnings =
-        List<String>.from(data['allergy_warnings'] ?? []);
-    final suitability =
-        data['suitability'] as Map<String, dynamic>? ?? {};
+    final calories = (data['calories'] is num) ? (data['calories'] as num).toInt() : (int.tryParse(data['calories']?.toString() ?? '') ?? 0);
+    
+    // An toàn parse ingredients
+    List<String> ingredients = [];
+    if (data['ingredients'] is List) {
+      ingredients = (data['ingredients'] as List).map((e) => e.toString()).toList();
+    } else if (data['ingredients'] is String) {
+      ingredients = [data['ingredients'].toString()];
+    }
+
+    // An toàn parse nutrients
+    Map<String, dynamic> nutrients = {};
+    if (data['nutrients'] is Map) {
+      nutrients = Map<String, dynamic>.from(data['nutrients'] as Map);
+    }
+
+    // An toàn parse allergy
+    List<String> allergyWarnings = [];
+    if (data['allergy_warnings'] is List) {
+      allergyWarnings = (data['allergy_warnings'] as List).map((e) => e.toString()).toList();
+    } else if (data['allergy_warnings'] is String) {
+      allergyWarnings = [data['allergy_warnings'].toString()];
+    }
+
+    // An toàn parse suitability
+    Map<String, dynamic> suitability = {};
+    if (data['suitability'] is Map) {
+      suitability = Map<String, dynamic>.from(data['suitability'] as Map);
+    }
 
     return SingleChildScrollView(
       controller: scrollCtrl,
