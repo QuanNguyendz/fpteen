@@ -342,7 +342,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           const CircularProgressIndicator(),
           const SizedBox(height: 24),
           Text(
-            'Groq AI đang phân tích thực đơn...',',
+            'Groq AI đang phân tích thực đơn...',
             style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w500),
           ),
         ],
