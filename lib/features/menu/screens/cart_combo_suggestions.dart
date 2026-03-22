@@ -6,6 +6,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fpteen/core/services/groq_key_manager.dart';
 import 'package:fpteen/data/models/menu_item_model.dart';
+import 'package:fpteen/data/models/category_model.dart';
+import 'package:fpteen/data/repositories/menu_repository.dart';
 import 'package:fpteen/features/menu/providers/cart_provider.dart';
 import 'package:fpteen/features/menu/providers/menu_provider.dart';
 import 'package:intl/intl.dart';
@@ -38,8 +40,23 @@ final comboSuggestionsProvider =
       .toSet();
   if (cartItemIds.isEmpty) return [];
 
-  // Dùng .future để chờ menu tải xong — tránh null khi store vừa vào giỏ lần đầu
-  final menuData = await ref.read(storeMenuProvider(storeId).future);
+  // Nếu menu đã được load vào StateNotifier thì dùng luôn, không thì fetch từ repo
+  final menuAsync = ref.read(storeMenuProvider(storeId));
+  final StoreMenuData menuData;
+  if (menuAsync.valueOrNull != null) {
+    menuData = menuAsync.value!;
+  } else {
+    // Fetch menu trực tiếp từ repository (tránh phụ thuộc vào StateNotifier chưa load)
+    final repo = ref.read(menuRepositoryProvider);
+    final results = await Future.wait([
+      repo.fetchCategories(storeId),
+      repo.fetchMenuItems(storeId),
+    ]);
+    menuData = StoreMenuData(
+      categories: results[0] as List<CategoryModel>,
+      items: results[1] as List<MenuItemModel>,
+    );
+  }
 
   final allItems = [
     ...menuData.uncategorized,
