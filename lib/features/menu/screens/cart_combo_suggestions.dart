@@ -137,7 +137,32 @@ class CartComboSuggestions extends ConsumerWidget {
     final suggestionsAsync = ref.watch(comboSuggestionsProvider(storeId));
     return suggestionsAsync.when(
       loading: () => const _SuggestionLoading(),
-    error:   (_, _) => const SizedBox.shrink(),
+    error: (err, _) => Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.error_outline, size: 16, color: Colors.red.shade600),
+              const SizedBox(width: 8),
+              Text('AI gợi ý kèm bị lỗi', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red.shade700, fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            err.toString(),
+            style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontFamily: 'monospace'),
+          ),
+        ],
+      ),
+    ),
       data: (suggestions) {
         if (suggestions.isEmpty) return const SizedBox.shrink();
         return _SuggestionCard(suggestions: suggestions, storeId: storeId);

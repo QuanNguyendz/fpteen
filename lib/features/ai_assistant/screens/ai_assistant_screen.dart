@@ -342,7 +342,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           const CircularProgressIndicator(),
           const SizedBox(height: 24),
           Text(
-            'Gemini đang phân tích thực đơn...',
+            'Groq AI đang phân tích thực đơn...',',
             style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w500),
           ),
         ],
@@ -360,8 +360,26 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
             const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
             const SizedBox(height: 16),
             const Text('Có lỗi xảy ra', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(error, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: SelectableText(
+                error,
+                textAlign: TextAlign.left,
+                style: TextStyle(color: Colors.red.shade800, fontSize: 12, fontFamily: 'monospace'),
+              ),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _submitRequest,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Thử lại'),
+            ),
           ],
         ),
       ),

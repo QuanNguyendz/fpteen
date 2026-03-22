@@ -11,35 +11,38 @@ const _kOrange = Color(0xFFE85D04);
 const _kAmber  = Color(0xFFFFB703);
 
 // ── Provider ────────────────────────────────────────────────
-final _nutritionProvider = FutureProvider.family<Map<String, dynamic>, MenuItemModel>(
-  (ref, item) async {
-    if (item.nutritionInfo != null) {
-      return item.nutritionInfo!;
+// Key là String (itemId) thay vì MenuItemModel để Riverpod cache đúng.
+// MenuItemModel không implement == và hashCode nên Riverpod luôn coi là object khác.
+final _nutritionProvider = FutureProvider.family<Map<String, dynamic>, ({String id, String name, String? description, Map<String, dynamic>? nutritionInfo})>(
+  (ref, args) async {
+    // Nếu đã có sẵn từ DB -> trả về ngay, KHÔNG gọi AI
+    if (args.nutritionInfo != null) {
+      return args.nutritionInfo!;
     }
 
-    final descPart = (item.description != null && item.description!.isNotEmpty)
-        ? ', Mô tả: ${item.description}'
+    final descPart = (args.description != null && args.description!.isNotEmpty)
+        ? ', Mô tả: ${args.description}'
         : '';
 
     final prompt = '''
-Bạn là chuyên gia dinh dưỡng. Hãy phân tích món ăn sau:
-Tên món: "${item.name}"$descPart
+Bạn là chuyên gia dinh dưỡng. Phân tích món ăn sau và trả về JSON:
+Tên món: "${args.name}"$descPart
 
-CHỈ TRẢ VỀ JSON ĐÚNG ĐỊNH DẠNG sau (không giải thích thêm):
+CHỈ TRẢ VỀ JSON (không giải thích thêm):
 {
-  "calories": <số kcal ước tính, dạng số nguyên>,
-  "ingredients": [<danh sách 3-6 nguyên liệu chính, dạng chuỗi>],
+  "calories": <số kcal ước tính, số nguyên>,
+  "ingredients": [<3-5 nguyên liệu chính>],
   "nutrients": {
     "protein": "<g>",
     "carb": "<g>",
     "fat": "<g>",
     "fiber": "<g>"
   },
-  "allergy_warnings": [<danh sách cảnh báo dị ứng nếu có. Trả về mảng rỗng [] nếu không có>],
+  "allergy_warnings": [<cảnh báo dị ứng, [] nếu không có>],
   "suitability": {
-    "weight_loss": <"✅ Phù hợp" hoặc "⚠️ Hạn chế" hoặc "❌ Không phù hợp">,
-    "muscle_gain": <"✅ Phù hợp" hoặc "⚠️ Hạn chế" hoặc "❌ Không phù hợp">,
-    "healthy": <"✅ Phù hợp" hoặc "⚠️ Hạn chế" hoặc "❌ Không phù hợp">
+    "weight_loss": "<✅ Phù hợp | ⚠️ Hạn chế | ❌ Không phù hợp>",
+    "muscle_gain": "<✅ Phù hợp | ⚠️ Hạn chế | ❌ Không phù hợp>",
+    "healthy": "<✅ Phù hợp | ⚠️ Hạn chế | ❌ Không phù hợp>"
   }
 }
 ''';
@@ -55,13 +58,13 @@ CHỈ TRẢ VỀ JSON ĐÚNG ĐỊNH DẠNG sau (không giải thích thêm):
       await Supabase.instance.client.rpc(
         'save_menu_item_nutrition',
         params: {
-          'p_item_id': item.id,
+          'p_item_id': args.id,
           'p_nutrition': resultMap,
         },
       );
-      log('Đã lưu nutrition cho ${item.name} vào máy chủ', name: 'AI_CACHE');
+      log('Đã lưu nutrition cho ${args.name} vào máy chủ', name: 'AI_CACHE');
     } catch (e) {
-      log('Lỗi không thể lưu DB Cache AI cho item ${item.id}: $e');
+      log('Lỗi không thể lưu DB Cache AI cho item ${args.id}: $e');
     }
 
     return resultMap;
@@ -88,7 +91,13 @@ class _NutritionSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final nutritionAsync = ref.watch(_nutritionProvider(item));
+    final args = (
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      nutritionInfo: item.nutritionInfo,
+    );
+    final nutritionAsync = ref.watch(_nutritionProvider(args));
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -216,25 +225,31 @@ class _ErrorState extends StatelessWidget {
   final String message;
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline_rounded,
-                size: 48, color: Colors.red.shade400),
-            const SizedBox(height: 12),
-            const Text('Không thể phân tích lúc này',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const SizedBox(height: 8),
-            Text(message,
-                textAlign: TextAlign.center,
-                style:
-                    TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                maxLines: 3),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: 20),
+          Icon(Icons.error_outline_rounded,
+              size: 48, color: Colors.red.shade400),
+          const SizedBox(height: 12),
+          const Text('Không thể phân tích lúc này',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: SelectableText(
+              message,
+              style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontFamily: 'monospace'),
+            ),
+          ),
+        ],
       ),
     );
   }

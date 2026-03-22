@@ -22,8 +22,9 @@ class AiRepository {
           
       final List<dynamic> menuList = menuData as List<dynamic>;
       final Map<String, Map<String, dynamic>> menuMap = {};
-      
-      final menuString = menuList.map((m) {
+      // Giới hạn tối đa 30 món gửi lên AI để tránh lỗi 413 (Request Too Large)
+      final limitedMenu = menuList.take(30).toList();
+      final menuString = limitedMenu.map((m) {
         final storeName = m['stores']?['name'] ?? '';
         menuMap[m['id'].toString()] = {
            'id': m['id'],
@@ -34,7 +35,10 @@ class AiRepository {
            'store_id': m['store_id'],
            'store_name': storeName,
         };
-        return "- ID: ${m['id']}, Tên: ${m['name']}, Giá: ${m['price']}đ, Quán: $storeName${m['description'] != null ? ', Mô tả: ${m['description']}' : ''}";
+        // Cắt description dài để tiết kiệm token
+        final desc = m['description']?.toString() ?? '';
+        final shortDesc = desc.length > 40 ? desc.substring(0, 40) : desc;
+        return "- ID: ${m['id']}, Tên: ${m['name']}, Quán: $storeName${shortDesc.isNotEmpty ? ', Mô tả: $shortDesc' : ''}";
       }).join('\n');
 
       final orderData = await _supabase
