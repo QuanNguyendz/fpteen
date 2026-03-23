@@ -30,7 +30,7 @@ class GroqKeyManager {
   /// Gọi Groq API với tự động xoay key khi gặp lỗi.
   Future<String> callWithRotation({
     required String prompt,
-    String model = 'llama-3.1-8b-instant',
+    String model = AppConstants.groqModel,
     bool isJsonResponse = false,
   }) async {
     final keys = _keys;

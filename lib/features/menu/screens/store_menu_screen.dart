@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -470,6 +471,11 @@ class _MenuItemTile extends ConsumerWidget {
                           fontSize: 15,
                         ),
                       ),
+                    if (isFlashSaleActive)
+                      _FlashSaleCountdown(
+                        endTime: item.flashSaleEndTime!,
+                        quantity: item.flashSaleQuantity,
+                      ),
                   ],
                 ),
               ),
@@ -584,6 +590,96 @@ class _CartBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FlashSaleCountdown extends StatefulWidget {
+  const _FlashSaleCountdown({required this.endTime, this.quantity});
+  final DateTime endTime;
+  final int? quantity;
+
+  @override
+  State<_FlashSaleCountdown> createState() => _FlashSaleCountdownState();
+}
+
+class _FlashSaleCountdownState extends State<_FlashSaleCountdown> {
+  late Timer _timer;
+  late Duration _duration;
+
+  @override
+  void initState() {
+    super.initState();
+    _calculateDuration();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _calculateDuration();
+    });
+  }
+
+  void _calculateDuration() {
+    if (!mounted) return;
+    setState(() {
+      _duration = widget.endTime.difference(DateTime.now().toUtc());
+      if (_duration.isNegative) {
+        _duration = Duration.zero;
+        _timer.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_duration.isNegative || _duration == Duration.zero) return const SizedBox.shrink();
+
+    final h = _duration.inHours;
+    final m = _duration.inMinutes % 60;
+    final s = _duration.inSeconds % 60;
+    final isUrgent = _duration.inMinutes < 10;
+    
+    final timeStr = h > 0
+        ? '${h}h ${m.toString().padLeft(2, '0')}p'
+        : m > 0
+            ? '${m}p ${s.toString().padLeft(2, '0')}s'
+            : '${s}s';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          if (widget.quantity != null) ...[
+            const Icon(Icons.local_fire_department_rounded, color: Colors.redAccent, size: 12),
+            const SizedBox(width: 2),
+            Text(
+              'Còn ${widget.quantity} suất',
+              style: TextStyle(
+                fontSize: 11,
+                color: widget.quantity! <= 5 ? Colors.red.shade700 : Colors.orange.shade800,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(width: 1, height: 11, color: Colors.orange.shade200),
+            const SizedBox(width: 8),
+          ],
+          Icon(Icons.access_time_filled_rounded, size: 12,
+              color: isUrgent ? Colors.red.shade600 : Colors.orange.shade600),
+          const SizedBox(width: 2),
+          Text(
+            'Còn $timeStr',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: isUrgent ? Colors.red.shade700 : Colors.orange.shade700,
+            ),
+          ),
+        ],
       ),
     );
   }

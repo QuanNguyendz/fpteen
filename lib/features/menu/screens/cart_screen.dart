@@ -183,15 +183,56 @@ class _CartStoreGroup extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                _vndFormat.format(item.menuItem.price),
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Colors.grey.shade500,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                              // Price row: show sale price if active, else normal
+                              Row(
+                                children: [
+                                  Text(
+                                    _vndFormat.format(item.currentPrice),
+                                    style: TextStyle(
+                                      color: item.flashSaleQty > 0 && isSelected
+                                          ? Colors.orange.shade700
+                                          : isSelected
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Colors.grey.shade500,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  if (item.flashSaleQty > 0 && item.normalQty == 0) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _vndFormat.format(item.menuItem.price),
+                                      style: TextStyle(
+                                        decoration: TextDecoration.lineThrough,
+                                        color: Colors.grey.shade400,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
+                              // Warning when some items go above flash sale quota
+                              if (item.normalQty > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.warning_amber_rounded,
+                                          size: 12, color: Colors.orange.shade700),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          '${item.normalQty} suất hết sale → giá gốc ${_vndFormat.format(item.menuItem.price)}',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: Colors.orange.shade800,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
                         ),
