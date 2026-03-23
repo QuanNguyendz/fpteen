@@ -34,6 +34,8 @@ class AppConstants {
   }
 
   static String get groqApiKey => groqApiKeys.isNotEmpty ? groqApiKeys.first : '';
+ 
+  static const String groqModel = 'llama-3.3-70b-versatile';
 
   // ── Payment ───────────────────────────────────────────────
   // The WebView intercepts navigation to this URL pattern to detect payment completion.
@@ -62,4 +64,3 @@ class AppConstants {
 
   static const String googleWebClientId = '1001949644556-2lbr7i544mmrmctt0kb3jds97ub5jsnq.apps.googleusercontent.com';
 }
-
