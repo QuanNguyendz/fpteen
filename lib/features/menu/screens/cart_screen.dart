@@ -211,28 +211,6 @@ class _CartStoreGroup extends ConsumerWidget {
                                   ],
                                 ],
                               ),
-                              // Warning when some items go above flash sale quota
-                              if (item.normalQty > 0)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 3),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.warning_amber_rounded,
-                                          size: 12, color: Colors.orange.shade700),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          '${item.normalQty} suất hết sale → giá gốc ${_vndFormat.format(item.menuItem.price)}',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            color: Colors.orange.shade800,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                             ],
                           ),
                         ),
