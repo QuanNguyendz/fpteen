@@ -67,6 +67,24 @@ class MenuRepository {
     }
   }
 
+  Future<List<MenuItemModel>> fetchActiveFlashSaleItems() async {
+    try {
+      final now = DateTime.now().toUtc().toIso8601String();
+      final data = await _supabase
+          .from('menu_items')
+          .select()
+          .eq('is_flash_sale', true)
+          .eq('is_available', true)
+          .gt('flash_sale_end_time', now)
+          .order('flash_sale_end_time');
+      return (data as List)
+          .map((e) => MenuItemModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw AppException(parseSupabaseError(e));
+    }
+  }
+
   Future<void> deleteMenuItem(String itemId) async {
     try {
       await _supabase.from('menu_items').delete().eq('id', itemId);

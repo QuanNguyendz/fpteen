@@ -3,14 +3,17 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fpteen/data/models/menu_item_model.dart';
 import 'package:fpteen/data/models/store_model.dart';
 import 'package:fpteen/features/auth/providers/auth_provider.dart';
+import 'package:fpteen/features/home/providers/flash_sale_provider.dart';
 import 'package:fpteen/features/home/providers/stores_provider.dart';
 import 'package:fpteen/features/menu/providers/cart_provider.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fpteen/shared/widgets/app_error_widget.dart';
 import 'package:fpteen/shared/widgets/empty_state_widget.dart';
 import 'package:fpteen/shared/widgets/loading_widget.dart';
+import 'package:intl/intl.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -204,6 +207,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // AUTO-SCROLLING BANNER
             const SliverToBoxAdapter(
               child: _HomeBannerSlider(),
+            ),
+
+            // FLASH SALE SECTION
+            const SliverToBoxAdapter(
+              child: _FlashSaleSection(),
             ),
 
             // TITLE: CỬA HÀNG
@@ -794,6 +802,355 @@ class _StoreGridCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ── FLASH SALE SECTION ────────────────────────────────────────────────────────
+
+final _vndFmt = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
+
+class _FlashSaleSection extends ConsumerWidget {
+  const _FlashSaleSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flashAsync = ref.watch(activeFlashSaleProvider);
+
+    return flashAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (e, st) => const SizedBox.shrink(),
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Header ─────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF6B00), Color(0xFFFF3D00)],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bolt_rounded, color: Colors.white, size: 16),
+                        SizedBox(width: 4),
+                        Text(
+                          'FLASH SALE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '🔥 ${items.length} món đang giảm giá',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // ── Horizontal card list ────────────────────────────────────────
+            SizedBox(
+              height: 230,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(left: 16, right: 8, bottom: 4),
+                itemCount: items.length,
+                itemBuilder: (context, i) => _FlashSaleCard(item: items[i]),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FlashSaleCard extends ConsumerWidget {
+  const _FlashSaleCard({required this.item});
+  final MenuItemModel item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final storesAsync = ref.watch(activeStoresProvider);
+    final String? storeName = storesAsync.valueOrNull
+        ?.firstWhere((s) => s.id == item.storeId,
+            orElse: () => StoreModel(
+                  id: '',
+                  name: 'Cửa hàng',
+                  ownerId: '',
+                  isActive: false,
+                  createdAt: DateTime.now(),
+                ))
+        .name;
+
+    final discountPct = item.flashSalePrice != null && item.price > 0
+        ? (((item.price - item.flashSalePrice!) / item.price) * 100).round()
+        : 0;
+
+    return GestureDetector(
+      onTap: () => context.push('/home/store/${item.storeId}'),
+      child: Container(
+        width: 150,
+        margin: const EdgeInsets.only(right: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.orange.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+            BoxShadow(
+              color: Colors.grey.shade100,
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+          border: Border.all(color: Colors.orange.shade100),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Image
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: item.imageUrl != null
+                      ? CachedNetworkImage(
+                          imageUrl: item.imageUrl!,
+                          height: 108,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          placeholder: (ctx, _) => _FlashPlaceholder(),
+                          errorWidget: (ctx, _, err) => _FlashPlaceholder(),
+                        )
+                      : _FlashPlaceholder(),
+                ),
+                // Discount badge
+                if (discountPct > 0)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade600,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '-$discountPct%',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                // Flash bolt overlay
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFF6B00),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 12),
+                  ),
+                ),
+              ],
+            ),
+            // Info
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        if (storeName != null)
+                          Text(
+                            storeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                          ),
+                        const Spacer(),
+                        // Price row
+                        Text(
+                          _vndFmt.format(item.flashSalePrice ?? item.price),
+                          style: const TextStyle(
+                            color: Color(0xFFFF6B00),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        if (item.flashSalePrice != null)
+                          Text(
+                            _vndFmt.format(item.price),
+                            style: TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              color: Colors.grey.shade400,
+                              fontSize: 11,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        if (item.flashSaleEndTime != null)
+                          _MiniFlashCountdown(endTime: item.flashSaleEndTime!),
+                      ],
+                    ),
+                    // Add button
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: GestureDetector(
+                        onTap: () {
+                          ref.read(cartProvider.notifier).addItem(item, item.storeId);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Đã thêm ${item.name} vào giỏ hàng'),
+                              duration: const Duration(seconds: 1),
+                              behavior: SnackBarBehavior.floating,
+                              width: 250,
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF6B00),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FlashPlaceholder extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 108,
+      width: double.infinity,
+      color: Colors.orange.shade50,
+      child: Icon(Icons.fastfood_rounded, color: Colors.orange.shade200, size: 36),
+    );
+  }
+}
+
+class _MiniFlashCountdown extends StatefulWidget {
+  const _MiniFlashCountdown({required this.endTime});
+  final DateTime endTime;
+
+  @override
+  State<_MiniFlashCountdown> createState() => _MiniFlashCountdownState();
+}
+
+class _MiniFlashCountdownState extends State<_MiniFlashCountdown> {
+  late Timer _timer;
+  late Duration _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _calc();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _calc());
+  }
+
+  void _calc() {
+    if (!mounted) return;
+    setState(() {
+      _remaining = widget.endTime.difference(DateTime.now().toUtc());
+      if (_remaining.isNegative) {
+        _remaining = Duration.zero;
+        _timer.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_remaining == Duration.zero) return const SizedBox.shrink();
+    final h = _remaining.inHours;
+    final m = _remaining.inMinutes % 60;
+    final s = _remaining.inSeconds % 60;
+    final isUrgent = _remaining.inMinutes < 10;
+    final label = h > 0
+        ? '${h}h ${m.toString().padLeft(2, '0')}p'
+        : m > 0
+            ? '${m}p ${s.toString().padLeft(2, '0')}s'
+            : '${s}s';
+
+    return Row(
+      children: [
+        Icon(
+          Icons.access_time_filled_rounded,
+          size: 11,
+          color: isUrgent ? Colors.red.shade600 : Colors.orange.shade600,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          'Còn $label',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: isUrgent ? Colors.red.shade700 : Colors.orange.shade700,
+          ),
+        ),
+      ],
     );
   }
 }

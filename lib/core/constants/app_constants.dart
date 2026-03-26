@@ -8,7 +8,7 @@ class AppConstants {
   // Go to: Supabase Dashboard → Project Settings → API
   static const String supabaseUrl = 'https://cfsazspmdabmmesydunl.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_ZnvZ8uP_uKbcw4_ngwrmIw_DhEIP7uU';
-  
+
   // ── Groq AI ─────────────────────────────────────────────
   // Cấu hình tương tự với các biến môi trường
   // Xem hướng dẫn: thêm GROQ_KEY_1, GROQ_KEY_2... vào Codemagic.
@@ -23,8 +23,8 @@ class AppConstants {
     final hardcodedKeys = [
       '',
       '',
-      '', 
-      '', 
+      '',
+      '',
     ];
 
     return [
@@ -34,7 +34,7 @@ class AppConstants {
   }
 
   static String get groqApiKey => groqApiKeys.isNotEmpty ? groqApiKeys.first : '';
- 
+
   static const String groqModel = 'llama-3.3-70b-versatile';
 
   // ── Payment ───────────────────────────────────────────────
