@@ -11,6 +11,11 @@ class MenuItemModel {
     required this.createdAt,
     this.avgRating,
     this.ratingCount,
+    this.nutritionInfo,
+    this.isFlashSale = false,
+    this.flashSalePrice,
+    this.flashSaleEndTime,
+    this.flashSaleQuantity,
   });
 
   final String id;
@@ -25,6 +30,14 @@ class MenuItemModel {
   final double? avgRating;
   final int? ratingCount;
 
+  final Map<String, dynamic>? nutritionInfo;
+
+  // Flash Sale fields
+  final bool isFlashSale;
+  final int? flashSalePrice;
+  final DateTime? flashSaleEndTime;
+  final int? flashSaleQuantity;
+
   factory MenuItemModel.fromJson(Map<String, dynamic> json) => MenuItemModel(
         id: json['id'] as String,
         storeId: json['store_id'] as String,
@@ -37,6 +50,13 @@ class MenuItemModel {
         createdAt: DateTime.parse(json['created_at'] as String),
         avgRating: (json['avg_rating'] as num?)?.toDouble(),
         ratingCount: (json['rating_count'] as num?)?.toInt(),
+        nutritionInfo: json['nutrition_info'] as Map<String, dynamic>?,
+        isFlashSale: json['is_flash_sale'] as bool? ?? false,
+        flashSalePrice: (json['flash_sale_price'] as num?)?.toInt(),
+        flashSaleEndTime: json['flash_sale_end_time'] != null
+            ? DateTime.parse(json['flash_sale_end_time'] as String)
+            : null,
+        flashSaleQuantity: (json['flash_sale_quantity'] as num?)?.toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +71,11 @@ class MenuItemModel {
         'created_at': createdAt.toIso8601String(),
         'avg_rating': avgRating,
         'rating_count': ratingCount,
+        if (nutritionInfo != null) 'nutrition_info': nutritionInfo,
+        'is_flash_sale': isFlashSale,
+        if (flashSalePrice != null) 'flash_sale_price': flashSalePrice,
+        if (flashSaleEndTime != null) 'flash_sale_end_time': flashSaleEndTime?.toIso8601String(),
+        if (flashSaleQuantity != null) 'flash_sale_quantity': flashSaleQuantity,
       };
 
   MenuItemModel copyWith({
@@ -62,6 +87,11 @@ class MenuItemModel {
     String? categoryId,
     double? avgRating,
     int? ratingCount,
+    Map<String, dynamic>? nutritionInfo,
+    bool? isFlashSale,
+    int? flashSalePrice,
+    DateTime? flashSaleEndTime,
+    int? flashSaleQuantity,
   }) =>
       MenuItemModel(
         id: id,
@@ -75,6 +105,11 @@ class MenuItemModel {
         createdAt: createdAt,
         avgRating: avgRating ?? this.avgRating,
         ratingCount: ratingCount ?? this.ratingCount,
+        nutritionInfo: nutritionInfo ?? this.nutritionInfo,
+        isFlashSale: isFlashSale ?? this.isFlashSale,
+        flashSalePrice: flashSalePrice ?? this.flashSalePrice,
+        flashSaleEndTime: flashSaleEndTime ?? this.flashSaleEndTime,
+        flashSaleQuantity: flashSaleQuantity ?? this.flashSaleQuantity,
       );
 }
 

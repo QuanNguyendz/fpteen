@@ -94,7 +94,16 @@ BEGIN
 
     slot_start := v_slot_start;
     slot_end := v_slot_end;
-    slot_label := to_char(v_slot_start AT TIME ZONE v_tz, 'HH24:MI');
+    
+    -- Format label: Today (HH:mm) or Tomorrow (HH:mm) or DD/MM (HH:mm)
+    IF (v_slot_start AT TIME ZONE v_tz)::DATE = (p_from AT TIME ZONE v_tz)::DATE THEN
+      slot_label := to_char(v_slot_start AT TIME ZONE v_tz, 'HH24:MI');
+    ELSIF (v_slot_start AT TIME ZONE v_tz)::DATE = ((p_from AT TIME ZONE v_tz)::DATE + INTERVAL '1 day')::DATE THEN
+      slot_label := 'Mai, ' || to_char(v_slot_start AT TIME ZONE v_tz, 'HH24:MI');
+    ELSE
+      slot_label := to_char(v_slot_start AT TIME ZONE v_tz, 'DD/MM HH24:MI');
+    END IF;
+
     capacity_per_slot := v_max_orders_per_slot;
     order_count := v_order_count;
     remaining := v_remaining;

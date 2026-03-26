@@ -60,15 +60,16 @@ class InvoiceScreen extends ConsumerWidget {
           message: e.toString(),
           onRetry: () => ref.invalidate(invoiceProvider(orderId)),
         ),
-        data: (order) => _InvoiceContent(order: order),
+        data: (order) => _InvoiceContent(order: order, isStoreFlow: isStoreFlow),
       ),
     );
   }
 }
 
 class _InvoiceContent extends StatefulWidget {
-  const _InvoiceContent({required this.order});
+  const _InvoiceContent({required this.order, required this.isStoreFlow});
   final OrderModel order;
+  final bool isStoreFlow;
 
   @override
   State<_InvoiceContent> createState() => _InvoiceContentState();
@@ -153,29 +154,29 @@ class _InvoiceContentState extends State<_InvoiceContent> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
+              color: widget.isStoreFlow ? Colors.blue.shade50 : Colors.green.shade50,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.green.shade200),
+              border: Border.all(color: widget.isStoreFlow ? Colors.blue.shade200 : Colors.green.shade200),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.green, size: 32),
+                Icon(Icons.check_circle, color: widget.isStoreFlow ? Colors.blue : Colors.green, size: 32),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Đặt hàng thành công!',
+                      Text(
+                        widget.isStoreFlow ? 'Quét mã thành công!' : 'Đặt hàng thành công!',
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
-                            color: Colors.green),
+                            color: widget.isStoreFlow ? Colors.blue.shade700 : Colors.green),
                       ),
                       Text(
-                        'Mang mã QR đến cửa hàng để nhận món',
+                        widget.isStoreFlow ? 'Đơn hàng hợp lệ, vui lòng giao món cho khách.' : 'Mang mã QR đến cửa hàng để nhận món',
                         style: TextStyle(
-                            fontSize: 13, color: Colors.green.shade700),
+                            fontSize: 13, color: widget.isStoreFlow ? Colors.blue.shade800 : Colors.green.shade700),
                       ),
                     ],
                   ),
@@ -185,114 +186,117 @@ class _InvoiceContentState extends State<_InvoiceContent> {
           ),
           const SizedBox(height: 24),
 
-          // QR code
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+          // QR code (only show for Customer)
+          if (!widget.isStoreFlow) ...[
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'QR hóa đơn',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Nhân viên quét mã này để xác nhận đơn',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 16),
+                  // Wrap QR in Screenshot widget for capture
+                  Screenshot(
+                    controller: _screenshotController,
+                    child: Container(
+                      color: Colors.white,
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          QrImageView(
+                            data: pickupQrData,
+                            version: QrVersions.auto,
+                            size: 220,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: Colors.black,
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '#${order.id.substring(0, 8).toUpperCase()}',
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'FPTeen – Đặt đồ ăn cửa hàng',
+                            style: TextStyle(
+                                fontSize: 11, color: Colors.grey.shade500),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '#${order.id.substring(0, 8).toUpperCase()}',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Download button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isDownloading ? null : _downloadQrCode,
+                      icon: _isDownloading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.download_rounded),
+                      label: Text(
+                          _isDownloading ? 'Đang lưu...' : 'Tải xuống mã QR'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              children: [
-                Text(
-                  'QR hóa đơn',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Nhân viên quét mã này để xác nhận đơn',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 16),
-                // Wrap QR in Screenshot widget for capture
-                Screenshot(
-                  controller: _screenshotController,
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        QrImageView(
-                          data: pickupQrData,
-                          version: QrVersions.auto,
-                          size: 220,
-                          eyeStyle: const QrEyeStyle(
-                            eyeShape: QrEyeShape.square,
-                            color: Colors.black,
-                          ),
-                          dataModuleStyle: const QrDataModuleStyle(
-                            dataModuleShape: QrDataModuleShape.square,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '#${order.id.substring(0, 8).toUpperCase()}',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'FPTeen – Đặt đồ ăn cửa hàng',
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade500),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '#${order.id.substring(0, 8).toUpperCase()}',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // Download button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _isDownloading ? null : _downloadQrCode,
-                    icon: _isDownloading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.download_rounded),
-                    label: Text(
-                        _isDownloading ? 'Đang lưu...' : 'Tải xuống mã QR'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
 
           const SizedBox(height: 20),
 
@@ -304,11 +308,20 @@ class _InvoiceContentState extends State<_InvoiceContent> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _DetailRow(
+                    label: 'Mã đơn',
+                    value: '#${order.id.substring(0, 8).toUpperCase()}',
+                  ),
+                  const SizedBox(height: 8),
+                  _DetailRow(
                     label: 'Cửa hàng',
                     value: order.storeName ?? '—',
                   ),
                   _DetailRow(
-                    label: 'Thời gian',
+                    label: 'Giờ lấy món',
+                    value: DateFormat('HH:mm').format((order.pickupAt ?? order.createdAt).toLocal()),
+                  ),
+                  _DetailRow(
+                    label: 'Thời gian đặt',
                     value: _dateFormat.format(order.createdAt.toLocal()),
                   ),
                   _DetailRow(
@@ -335,7 +348,7 @@ class _InvoiceContentState extends State<_InvoiceContent> {
                               ),
                             ],
                           ),
-                          if (item.menuItemStoreId != null)
+                          if (!widget.isStoreFlow && item.menuItemStoreId != null)
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton(

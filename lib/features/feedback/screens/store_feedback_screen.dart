@@ -495,68 +495,152 @@ class _MenuItemFeedbackSectionState extends State<_MenuItemFeedbackSection> {
         : group.reviews.take(_maxVisible).toList(growable: false);
     final hiddenCount = group.reviews.length - visibleReviews.length;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(color: Colors.grey.shade100),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            group.menuItemName,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          Text(
-            '${avg.toStringAsFixed(1)} ★ • ${group.reviews.length} đánh giá (trong danh sách)',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 8),
-          for (final r in visibleReviews)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          // Header: Tên món và Đánh giá trung bình
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    group.menuItemName,
+                    style: TextStyle(
+                      fontSize: 16, 
+                      fontWeight: FontWeight.w800, 
+                      color: Colors.orange.shade900
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(color: Colors.orange.withValues(alpha: 0.1), blurRadius: 4),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                      const SizedBox(width: 4),
                       Text(
-                        '${r.rating} ★',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                        avg.toStringAsFixed(1),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                       ),
-                      const SizedBox(width: 8),
                       Text(
-                        fmt.format(r.createdAt.toLocal()),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
+                        ' (${group.reviews.length})',
+                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                ),
+              ],
+            ),
+          ),
+          
+          // Danh sách Review
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int i = 0; i < visibleReviews.length; i++) ...[
+                  if (i > 0) Divider(height: 24, thickness: 1, color: Colors.grey.shade100),
+                  _buildReviewItem(visibleReviews[i], fmt),
+                ],
+                
+                // Nút Xem thêm
+                if (hiddenCount > 0) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.deepOrange,
+                        side: BorderSide(color: Colors.deepOrange.shade200),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () => setState(() => _expanded = true),
+                      child: Text('Xem thêm $hiddenCount đánh giá', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewItem(dynamic r, DateFormat fmt) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 18,
+          backgroundColor: Colors.grey.shade200,
+          child: Icon(Icons.person, color: Colors.grey.shade400, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: List.generate(5, (index) {
+                      return Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: index < r.rating ? Colors.amber : Colors.grey.shade300,
+                      );
+                    }),
+                  ),
                   Text(
-                    (r.content == null || r.content!.trim().isEmpty)
-                        ? 'Không có nội dung'
-                        : r.content!,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14),
+                    fmt.format(r.createdAt.toLocal()),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                   ),
                 ],
               ),
-            ),
-
-          if (hiddenCount > 0)
-            TextButton(
-              onPressed: () => setState(() => _expanded = true),
-              child: Text('Xem thêm $hiddenCount phản hồi'),
-            ),
-        ],
-      ),
+              const SizedBox(height: 6),
+              Text(
+                (r.content == null || r.content!.trim().isEmpty) ? 'Đánh giá không có bình luận' : r.content!,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: (r.content == null || r.content!.trim().isEmpty) ? Colors.grey.shade500 : Colors.black87,
+                  fontStyle: (r.content == null || r.content!.trim().isEmpty) ? FontStyle.italic : FontStyle.normal,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

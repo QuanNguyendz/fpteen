@@ -43,6 +43,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
         );
       }
+      // Test payment: navigate thẳng tới invoice không qua WebView
+      if (next.navigateToInvoice && next.orderId != null &&
+          !(prev?.navigateToInvoice ?? false)) {
+        ref.read(cartProvider.notifier).clearStore(cart.selectedStoreId!);
+        ref.read(checkoutProvider.notifier).reset();
+        context.go('/home/invoice/${next.orderId}');
+        return;
+      }
       if (next.paymentUrl != null &&
           next.orderId != null &&
           prev?.paymentUrl == null) {
@@ -57,7 +65,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           );
         }
-
         context.push('/home/payment', extra: {
           'orderId': next.orderId!,
           'paymentUrl': next.paymentUrl!,
@@ -161,10 +168,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         label: Text(
                           slot.slotLabel,
                           style: TextStyle(
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                            fontSize: 15,
+                            fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                            color: selected ? Colors.white : Colors.black87,
                           ),
                         ),
                         selected: selected,
+                        selectedColor: theme.colorScheme.primary,
+                        backgroundColor: Colors.white,
+                        checkmarkColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: selected ? theme.colorScheme.primary : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                        ),
                         onSelected: (_) => ref
                             .read(checkoutProvider.notifier)
                             .selectPickupAt(slot.slotStart),
@@ -278,6 +297,13 @@ class _PaymentMethodSelector extends StatelessWidget {
         label: 'ZaloPay',
         icon: Icons.payment_outlined,
         color: const Color(0xFF0068FF),
+      ),
+      // Option test — hiện tại cho phép cả trong release để test iOS
+      (
+        id: AppConstants.gatewayTest,
+        label: 'Thanh toán nhanh',
+        icon: Icons.bolt_rounded,
+        color: Colors.deepOrange,
       ),
     ];
 

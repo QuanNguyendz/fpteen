@@ -5,6 +5,7 @@ import 'package:fpteen/features/menu/providers/cart_provider.dart';
 import 'package:fpteen/shared/widgets/empty_state_widget.dart';
 import 'package:fpteen/data/models/store_model.dart';
 import 'package:fpteen/features/home/providers/stores_provider.dart';
+import 'package:fpteen/features/menu/screens/cart_combo_suggestions.dart';
 import 'package:intl/intl.dart';
 
 final _vndFormat = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
@@ -182,14 +183,33 @@ class _CartStoreGroup extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                _vndFormat.format(item.menuItem.price),
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Colors.grey.shade500,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                              // Price row: show sale price if active, else normal
+                              Row(
+                                children: [
+                                  Text(
+                                    _vndFormat.format(item.currentPrice),
+                                    style: TextStyle(
+                                      color: item.flashSaleQty > 0 && isSelected
+                                          ? Colors.orange.shade700
+                                          : isSelected
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Colors.grey.shade500,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  if (item.flashSaleQty > 0 && item.normalQty == 0) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _vndFormat.format(item.menuItem.price),
+                                      style: TextStyle(
+                                        decoration: TextDecoration.lineThrough,
+                                        color: Colors.grey.shade400,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -271,6 +291,9 @@ class _CartStoreGroup extends ConsumerWidget {
                   );
                 }).toList(),
               ),
+            const SizedBox(height: 6),
+            // AI Combo Suggestions — only for selected store
+            if (isSelected) CartComboSuggestions(storeId: storeId),
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerRight,

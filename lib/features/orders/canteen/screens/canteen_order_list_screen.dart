@@ -156,220 +156,265 @@ class _CanteenOrderCard extends ConsumerWidget {
     final canManualConfirm = order.isPaid && !isConfirmed;
     final canCancel = isConfirmed;
 
+    // Card styling based on status
+    final cardColor = isCancelled
+        ? Colors.grey.shade50
+        : isConfirmed
+            ? Colors.green.shade50.withValues(alpha: 0.3)
+            : Colors.white;
+    final borderColor = isCancelled
+        ? Colors.red.shade200
+        : isConfirmed
+            ? Colors.green.shade200
+            : Colors.grey.shade300;
+
     return Card(
+      elevation: (isConfirmed || isCancelled) ? 0 : 4,
+      shadowColor: Colors.black.withValues(alpha: 0.05),
+      color: cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor, width: 1),
+      ),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Top Row: Order ID & Status Badge
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Checkbox-style indicator
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: canManualConfirm
-                      ? () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Xác nhận đã giao món?'),
-                              content: const Text(
-                                'Bạn có chắc khách đã nhận món và muốn xác nhận đơn này?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(false),
-                                  child: const Text('Hủy'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(true),
-                                  child: const Text('Xác nhận'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (ok != true) return;
-
-                          try {
-                            final supabase = ref.read(supabaseClientProvider);
-                            final response = await supabase.functions.invoke(
-                              'confirm-order',
-                              body: {'order_id': order.id},
-                            );
-
-                            if (response.status == 200) {
-                              ref
-                                  .read(canteenOrdersProvider.notifier)
-                                  .markConfirmed(order.id);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Đã xác nhận đơn hàng.'),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              }
-                            } else {
-                              final errorMsg = response.data?['error'] ??
-                                  response.data?['current_status'] ??
-                                  'Lỗi xác nhận đơn hàng';
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(errorMsg.toString()),
-                                    backgroundColor: theme.colorScheme.error,
-                                  ),
-                                );
-                              }
-                            }
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text(
-                                      'Không thể kết nối. Kiểm tra mạng và thử lại.'),
-                                  backgroundColor: theme.colorScheme.error,
-                                ),
-                              );
-                            }
-                          }
-                        }
-                      : null,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color:
-                          isConfirmed ? Colors.green : Colors.transparent,
-                      border: Border.all(
-                        color: isConfirmed
-                            ? Colors.green
-                            : isCancelled
-                                ? theme.colorScheme.error
-                                : canManualConfirm
-                                    ? theme.colorScheme.primary
-                                    : Colors.grey.shade400,
-                        width: 2,
-                      ),
-                    ),
-                    child: isConfirmed
-                        ? const Icon(Icons.check,
-                            color: Colors.white, size: 16)
-                        : isCancelled
-                            ? Icon(Icons.close,
-                                color: theme.colorScheme.error, size: 16)
-                            : canManualConfirm
-                                ? Icon(Icons.check,
-                                    color: theme.colorScheme.primary, size: 16)
-                                : null,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade900,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
                   child: Text(
-                    order.customerName ?? 'Khách hàng',
-                    style: TextStyle(
+                    '#${order.id.substring(0, 8).toUpperCase()}',
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      decoration: (isConfirmed || isCancelled)
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color: (isConfirmed || isCancelled) ? Colors.grey : null,
+                      fontSize: 13,
                     ),
                   ),
                 ),
-                Text(
-                  _timeFormat.format((order.pickupAt ?? order.createdAt).toLocal()),
-                  style: TextStyle(
-                      fontSize: 12, color: Colors.grey.shade500),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isCancelled
+                        ? Colors.red.withValues(alpha: 0.1)
+                        : isConfirmed
+                            ? Colors.green.withValues(alpha: 0.1)
+                            : Colors.orange.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isCancelled
+                            ? Icons.cancel
+                            : isConfirmed
+                                ? Icons.check_circle
+                                : Icons.schedule,
+                        size: 14,
+                        color: isCancelled
+                            ? Colors.red
+                            : isConfirmed
+                                ? Colors.green
+                                : Colors.orange,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isCancelled
+                            ? 'Đã hủy'
+                            : isConfirmed
+                                ? 'Đã giao'
+                                : 'Chờ lấy món',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isCancelled
+                              ? Colors.red
+                              : isConfirmed
+                                  ? Colors.green
+                                  : Colors.orange.shade800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.only(left: 34),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ...order.items.map((item) => Text(
-                        '• ${item.menuItemName ?? 'Món ăn'} x${item.quantity}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: (isConfirmed || isCancelled)
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade700,
-                        ),
-                      )),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const SizedBox(height: 16),
+
+            // Middle: Customer & Time
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  child: Icon(Icons.person,
+                      size: 20, color: theme.colorScheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _vndFormat.format(order.totalAmount),
+                        order.customerName ?? 'Khách vãng lai',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          decoration: (isConfirmed || isCancelled)
+                              ? TextDecoration.lineThrough
+                              : null,
                           color: (isConfirmed || isCancelled)
-                              ? Colors.grey
-                              : theme.colorScheme.primary,
+                              ? Colors.grey.shade600
+                              : Colors.black87,
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icon(Icons.access_time, size: 12, color: Colors.grey.shade600),
+                          const SizedBox(width: 4),
+                          Text(
+                            _timeFormat.format(
+                                (order.pickupAt ?? order.createdAt).toLocal()),
+                            style: TextStyle(
+                                fontSize: 13, color: Colors.grey.shade600),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Tổng cộng',
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                    ),
+                    Text(
+                      _vndFormat.format(order.totalAmount),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: (isConfirmed || isCancelled)
+                            ? Colors.grey.shade600
+                            : theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, thickness: 1),
+            ),
+
+            // Items List
+            ...order.items.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 3),
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: isCancelled
-                              ? Colors.red.withValues(alpha: 0.1)
-                              : isConfirmed
-                                  ? Colors.green.withValues(alpha: 0.1)
-                                  : Colors.orange.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
+                          color: (isConfirmed || isCancelled)
+                              ? Colors.grey.shade200
+                              : theme.colorScheme.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          isCancelled
-                              ? 'Đã hủy đơn'
-                              : isConfirmed
-                                  ? 'Đã lấy món'
-                                  : 'Chờ lấy',
+                          '${item.quantity}x',
                           style: TextStyle(
+                            fontWeight: FontWeight.w800,
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isCancelled
-                                ? Colors.red
-                                : isConfirmed
-                                    ? Colors.green
-                                    : Colors.orange,
+                            color: (isConfirmed || isCancelled)
+                                ? Colors.grey.shade600
+                                : theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          item.menuItemName ?? 'Món ăn',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                            color: (isConfirmed || isCancelled)
+                                ? Colors.grey.shade500
+                                : Colors.black87,
                           ),
                         ),
                       ),
                     ],
                   ),
-                ],
+                )),
+
+            if (order.note != null && order.note!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.shade200),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.comment, size: 16, color: Colors.amber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Ghi chú: ${order.note}',
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.amber.shade900,
+                            fontStyle: FontStyle.italic),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
+
+            // Action Buttons
             if (canCancel) ...[
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
+              const SizedBox(height: 16),
+                TextButton.icon(
                   onPressed: () async {
+                    // Similar cancellation dialog logic
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Hủy đơn đã lấy món?'),
                         content: const Text(
-                          'Bạn muốn hủy đơn này. Hoàn tiền sẽ được xử lý bởi bên ngoài thực tế của bạn.',
-                        ),
+                            'Bạn muốn hủy đơn này? Tính năng này chỉ dùng khi có sai sót thực tế.'),
                         actions: [
                           TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(false),
-                            child: const Text('Không'),
-                          ),
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              child: const Text('Không')),
                           TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(true),
-                            child: const Text('Hủy đơn'),
-                          ),
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              child: Text('Hủy đơn',
+                                  style: TextStyle(color: theme.colorScheme.error))),
                         ],
                       ),
                     );
@@ -381,56 +426,21 @@ class _CanteenOrderCard extends ConsumerWidget {
                         'cancel-order',
                         body: {'order_id': order.id},
                       );
-
                       if (response.status == 200) {
                         ref
                             .read(canteenOrdersProvider.notifier)
                             .markCancelled(order.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Đã hủy đơn.'),
-                              backgroundColor: Colors.orange,
-                            ),
-                          );
-                        }
-                      } else {
-                        final errorMsg = response.data?['error'] ??
-                            response.data?['current_status'] ??
-                            'Lỗi hủy đơn';
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(errorMsg.toString()),
-                              backgroundColor: theme.colorScheme.error,
-                            ),
-                          );
-                        }
                       }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Hủy đơn thất bại: ${e.toString()}',
-                            ),
-                            backgroundColor: theme.colorScheme.error,
-                          ),
-                        );
-                      }
-                    }
+                    } catch (_) {}
                   },
-                  icon: Icon(Icons.cancel_outlined,
-                      color: theme.colorScheme.error),
-                  label: Text(
-                    'Hủy đơn',
-                    style: TextStyle(
-                      color: theme.colorScheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  icon: Icon(Icons.remove_circle_outline,
+                      color: Colors.grey.shade500, size: 18),
+                  label: Text('Hủy / Hoàn tiền đơn này',
+                      style: TextStyle(color: Colors.grey.shade600)),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
-              ),
             ],
           ],
         ),

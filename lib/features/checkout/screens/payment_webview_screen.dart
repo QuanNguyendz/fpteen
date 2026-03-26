@@ -97,10 +97,26 @@ class _PaymentWebViewScreenState
     });
   }
 
-  void _onPaymentSuccess(String orderId) {
+  void _onPaymentSuccess(String orderId) async {
+    if (!mounted) return;
+    
+    try {
+      final orderRepo = ref.read(orderRepositoryProvider);
+      final order = await orderRepo.fetchOrder(orderId);
+      if (mounted) {
+        ref.read(cartProvider.notifier).clearStore(order.storeId);
+      }
+    } catch (_) {
+      if (mounted) {
+        final storeId = ref.read(cartProvider).selectedStoreId;
+        if (storeId != null) {
+          ref.read(cartProvider.notifier).clearStore(storeId);
+        }
+      }
+    }
+
     if (!mounted) return;
     ref.read(orderHistoryProvider.notifier).refresh();
-    ref.read(cartProvider.notifier).clear();
     ref.read(checkoutProvider.notifier).reset();
     context.go('/home/invoice/$orderId');
   }

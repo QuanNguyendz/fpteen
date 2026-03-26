@@ -32,9 +32,10 @@ final storePickupSlotsProvider =
 
   final supabase = ref.watch(supabaseClientProvider);
   final now = DateTime.now();
-  final from = now.toUtc().toIso8601String();
-  // Default horizon: 4 hours ahead for checkout UX.
-  final to = now.add(const Duration(hours: 4)).toUtc().toIso8601String();
+  // Add 5 mins buffer for preparation time/latency
+  final from = now.add(const Duration(minutes: 5)).toUtc().toIso8601String();
+  // Horizon: 24 hours ahead to allow pre-ordering for tomorrow.
+  final to = now.add(const Duration(hours: 24)).toUtc().toIso8601String();
 
   final raw = await supabase.rpc(
     'get_store_pickup_slots',
@@ -69,6 +70,7 @@ class CheckoutState {
     this.selectedPickupAt,
     this.assignedPickupAt,
     this.isRescheduled = false,
+    this.navigateToInvoice = false,
   });
 
   final String selectedGateway;
@@ -80,6 +82,8 @@ class CheckoutState {
   final DateTime? selectedPickupAt;
   final DateTime? assignedPickupAt;
   final bool isRescheduled;
+  /// Flag cho test payment: navigate thẳng tới invoice mà không qua WebView.
+  final bool navigateToInvoice;
 
   CheckoutState copyWith({
     String? selectedGateway,
@@ -94,6 +98,7 @@ class CheckoutState {
     DateTime? assignedPickupAt,
     bool assignedPickupAtReset = false,
     bool? isRescheduled,
+    bool? navigateToInvoice,
   }) =>
       CheckoutState(
         selectedGateway: selectedGateway ?? this.selectedGateway,
@@ -109,6 +114,7 @@ class CheckoutState {
             ? null
             : (assignedPickupAt ?? this.assignedPickupAt),
         isRescheduled: isRescheduled ?? this.isRescheduled,
+        navigateToInvoice: navigateToInvoice ?? this.navigateToInvoice,
       );
 }
 
@@ -128,6 +134,11 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
   Future<void> placeOrder() async {
     final cart = _ref.read(cartProvider);
     if (cart.isEmpty || cart.selectedStoreId == null || cart.selectedItems.isEmpty) {
+      return;
+    }
+    // Gateway test: tạo đơn và đánh dấu paid luôn (chỉ dùng khi debug)
+    if (state.selectedGateway == AppConstants.gatewayTest) {
+      await _placeOrderTest(cart);
       return;
     }
 
@@ -215,6 +226,42 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
   }
 
   void reset() => state = const CheckoutState();
+
+  /// Tạo đơn và đánh dấu paid trực tiếp — chỉ dùng trong debug build.
+  Future<void> _placeOrderTest(CartState cart) async {
+    state = state.copyWith(isLoading: true, clearError: true,
+        assignedPickupAtReset: true, isRescheduled: false);
+    try {
+      final orderRepo = _ref.read(orderRepositoryProvider);
+      final result = await orderRepo.createOrderScheduled(
+        storeId: cart.selectedStoreId!,
+        items: cart.selectedItems
+            .map((i) => {'menu_item_id': i.menuItem.id, 'quantity': i.quantity})
+            .toList(),
+        note: state.note.isEmpty ? null : state.note,
+        pickupAtRequested: state.selectedPickupAt,
+      );
+      // Đánh dấu paid trực tiếp trong Supabase
+      final supabase = _ref.read(supabaseClientProvider);
+      await supabase
+          .from('orders')
+          .update({'status': AppConstants.statusPaid})
+          .eq('id', result.orderId);
+
+      state = state.copyWith(
+        isLoading: false,
+        orderId: result.orderId,
+        navigateToInvoice: true,
+        assignedPickupAt: result.assignedPickupAt,
+        isRescheduled: result.rescheduled,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: e is AppException ? e.message : parseSupabaseError(e),
+      );
+    }
+  }
 }
 
 final checkoutProvider =
